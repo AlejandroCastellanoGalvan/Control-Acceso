@@ -1,0 +1,287 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+    <div class="container-fluid">
+        {% if user.is_authenticated %}
+        {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador' %}
+                {% url 'puertas_create' as create_puerta_url %}
+                <a
+                href="{{ create_puerta_url }}{% if comunidad_seleccionada %}?comunidad={{ comunidad_seleccionada }}{% endif %}"
+                class="btn btn-primary my-3"
+                >
+                <i class="fa fa-plus"></i> Crear Puerta
+                </a>
+        {% endif %}
+        {% endif %}
+        <a href="{% url 'puertas_historico_list' %}" class="btn btn-info">
+            <i class="fa fa-history"></i> Ver Histórico de Todas las Puertas
+        </a>
+        <br>
+        <br>
+        <div class="row">
+            <!-- Sidebar -->
+
+            <!-- Main Content -->
+            <div class="col-sm-12">
+                <h3>Gestión de Puertas</h3>
+<div id="apertura-alert" class="alert d-none fade show" role="alert" style="position: sticky; top: 10px; z-index: 1050;">
+    <span id="apertura-alert-icon"></span>
+    <span id="apertura-alert-text"></span>
+    <button type="button" class="close ml-2" onclick="document.getElementById('apertura-alert').classList.add('d-none')">
+        <span aria-hidden="true">&times;</span>
+    </button>
+</div>
+                <hr>
+                <form method="get" class="form-inline my-3">
+                <div class="form-group mr-2">
+                    <label for="id_comunidad" class="mr-2">Filtrar por Comunidad:</label>
+                    <select
+                    name="comunidad"
+                    id="id_comunidad"
+                    class="form-control"
+                    onchange="this.form.submit()"
+                    >
+                    {% if comunidades_usuario|length > 1 %}
+                        <option value="" {% if not comunidad_seleccionada %}selected{% endif %}>
+                        -- Seleccionar Comunidad --
+                        </option>
+                    {% endif %}
+                    {% for com in comunidades_usuario %}
+                        <option
+                        value="{{ com.pk }}"
+                        {% if com.pk|stringformat:"s" == comunidad_seleccionada %}selected{% endif %}
+                        >
+                        {{ com }}
+                        </option>
+                    {% endfor %}
+                    </select>
+                </div>
+                </form>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>COMUNIDAD</th>
+                                <th>DISPOSITIVO</th>
+                                <th>PUERTA</th>
+                                <th>INSTALACIONES</th>
+                                <th>Nº</th>
+                                <th>LINK</th>
+                                <th>T</th>
+                                <th>DESCRIPCIÓN</th>
+                                <th>PETICIÓN</th>
+                                <th>ACCIONES</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for puerta in puertas %}
+                            <tr>
+                                <td>{{ puerta.dispositivo.comunidad }}</td>
+                                <td>{{ puerta.dispositivo }}</td>
+                                <td>{{ puerta.puerta }}</td>
+                                <td>{{ puerta.instalaciones|default:"-" }}</td>
+                                <td>{{ puerta.numpuerta }}</td>
+                                <td>
+                                {% if puerta.permitir_link %}
+                                    <i class="fa fa-check text-success"></i> 
+                                {% else %}
+                                    <i class="fa fa-times text-danger"></i> 
+                                {% endif %}
+                                </td>
+                                <td>
+                                    {% if puerta.tipo_acceso == 'entrada' %}
+                                        E
+                                    {% elif puerta.tipo_acceso == 'salida' %}
+                                        S
+                                    {% elif puerta.tipo_acceso == 'ambos' %}
+                                        E/S
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>{{ puerta.descripcion|default:""  }}</td>
+                                <td>
+                                    {% if puerta.pendientes > 0 %}
+                                        <span class="text-info">Pendiente</span>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if puerta.accion %}
+                                        <!-- Botones desactivados visualmente -->
+                                        <button class="btn btn-warning btn-sm" disabled>
+                                            <i class="fa fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-danger btn-sm" disabled>
+                                            <i class="fa fa-trash"></i>
+                                        </button>
+                                    {% else %}
+                                {% if user.is_authenticated %}
+                                {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador' or user.userprofile.nivel_usuario == 'Gestor Avanzado' %}
+                                        <a href="{% url 'puertas_update' puerta.pk %}?{{ request.GET.urlencode }}" class="btn btn-warning btn-sm">
+                                            <i class="fa fa-edit"></i>
+                                        </a>
+                                {% endif %}
+                                {% endif %}
+
+                                {% if user.is_authenticated %}
+                                {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador'%}                                       
+                                    <!-- Botón que abre el modal -->
+                                    <button type="button"
+                                            class="btn btn-danger btn-sm"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#confirmDeletePuertaModal{{ puerta.pk }}">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+
+                                    <!-- Modal de confirmación -->
+                                    <div class="modal fade" id="confirmDeletePuertaModal{{ puerta.pk }}" tabindex="-1" aria-labelledby="confirmDeletePuertaLabel{{ puerta.pk }}" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content">
+                                        <form method="post" action="{% url 'puertas_delete' puerta.pk %}?comunidad={{ comunidad_seleccionada }}&search={{ request.GET.search }}">
+                                            {% csrf_token %}
+                                            {% if request.GET.comunidad %}
+                                                <input type="hidden" name="comunidad" value="{{ request.GET.comunidad }}">
+                                            {% endif %}
+                                            {% if request.GET.search %}
+                                                <input type="hidden" name="search" value="{{ request.GET.search }}">
+                                            {% endif %}
+                                            <div class="modal-header">
+                                            <h5 class="modal-title" id="confirmDeletePuertaLabel{{ puerta.pk }}">Confirmar eliminación</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                            ¿Estás seguro de que deseas eliminar la puerta <strong>{{ puerta.puerta }}</strong>?
+                                            </div>
+                                            <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                            <button type="submit" class="btn btn-danger">Eliminar</button>
+                                            </div>
+                                        </form>
+                                        </div>
+                                    </div>
+                                    </div>
+
+                                {% endif %}
+                                {% endif %}
+
+                                        {% if can_edit_only %}
+                                        <a href="{% url 'puertas_update' puerta.pk %}?{{ request.GET.urlencode }}" class="btn btn-warning btn-sm">
+                                            <i class="fa fa-edit"></i>
+                                        </a>
+                                        {% endif %}
+                                        
+
+                                    {% endif %}
+
+                                    <!-- Historial siempre visible -->
+                                    <a href="{% url 'puerta_historico' puerta.pk %}" class="btn btn-info btn-sm">
+                                        <i class="fa fa-history"></i>
+                                    </a>
+
+                                    <a href="{% url 'puerta_apertura_backend' puerta.pk %}" class="btn btn-success btn-sm btn-apertura" data-id="{{ puerta.pk }}">
+                                        <i class="fa fa-door-open"></i>
+                                    </a>
+
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+              {% include "paginacion/paginacion.html" %}
+            </div>
+        </div>
+    </div>
+    <br><br><br>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const menuIcon = document.getElementById('menu-icon');
+        const dropdownMenu = document.getElementById('dropdown-menu');
+
+        menuIcon.addEventListener('mouseenter', function () {
+            dropdownMenu.style.display = 'block';
+        });
+
+        menuIcon.addEventListener('mouseleave', function () {
+            setTimeout(function () {
+                if (!dropdownMenu.matches(':hover')) {
+                    dropdownMenu.style.display = 'none';
+                }
+            }, 200);
+        });
+
+        dropdownMenu.addEventListener('mouseleave', function () {
+            dropdownMenu.style.display = 'none';
+        });
+
+        dropdownMenu.addEventListener('mouseenter', function () {
+            dropdownMenu.style.display = 'block';
+        });
+    });
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const alertBox = document.getElementById("apertura-alert");
+    const alertText = document.getElementById("apertura-alert-text");
+    const alertIcon = document.getElementById("apertura-alert-icon");
+
+    document.querySelectorAll(".btn-apertura").forEach(btn => {
+        btn.addEventListener("click", function (e) {
+            e.preventDefault();
+            const puertaId = this.dataset.id;
+            const boton = this;
+
+            if (boton.disabled) return;
+
+            fetch(`/backend/puertas/apertura/${puertaId}/`, {
+                method: "POST",
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                alertBox.classList.remove("d-none", "alert-success", "alert-warning", "alert-danger");
+
+                if (data.status === "ok") {
+                    alertBox.classList.add("alert-success");
+                    alertIcon.innerHTML = `<i class="fa fa-check-circle mr-2"></i>`;
+                    alertText.textContent = data.mensaje;
+                    boton.disabled = true;
+
+                    setTimeout(() => {
+                        boton.disabled = false;
+                        alertBox.classList.add("d-none");
+                    }, 5000);
+
+                } else if (data.status === "pendiente") {
+                    alertBox.classList.add("alert-warning");
+                    alertIcon.innerHTML = `<i class="fa fa-clock mr-2"></i>`;
+                    alertText.textContent = data.mensaje;
+                } else {
+                    alertBox.classList.add("alert-danger");
+                    alertIcon.innerHTML = `<i class="fa fa-exclamation-circle mr-2"></i>`;
+                    alertText.textContent = "Error desconocido.";
+                }
+            })
+            .catch(err => {
+                alertBox.classList.remove("d-none");
+                alertBox.classList.add("alert-danger");
+                alertIcon.innerHTML = `<i class="fa fa-exclamation-triangle mr-2"></i>`;
+                alertText.textContent = "Error de red o del servidor.";
+            });
+        });
+    });
+});
+</script>
+
+
+
+{% endblock %}

@@ -1,0 +1,475 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+{% block content %}
+<div class="container mt-5">
+    {% if object %}
+        <h1 class="mb-4">
+            {% block title %}
+        {% if object %}
+            Editar Tipo de Usuario: {{ object.nombre }}
+        {% else %}
+            Crear Tipo de Usuario
+        {% endif %}
+        {% endblock %}
+    </h1>
+    {% if user.is_authenticated %}
+    {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador' or user.userprofile.nivel_usuario == 'Gestor Avanzado' %}
+    <div class="d-flex justify-content-start mb-3">
+        <button style="margin-right: 20px;" class="btn btn-primary mr-2" onclick="mostrarBloque('bloquePermisoPuerta')">
+            <i class="fa fa-key"></i> Permiso de Puerta por Tipo de Usuario
+        </button>
+        <button style="margin-right: 20px;" class="btn btn-success mr-2" onclick="mostrarBloque('bloquePermisoInstalacion')">
+            <i class="fa fa-building"></i> Permiso de Instalación por Tipo de Usuario
+        </button>
+    {% endif %}
+    {% endif %}
+        <a href="{% url 'tipo_usuario_list' %}?{{ request.GET.urlencode }}" class="btn btn-secondary mb-3">
+            <i class="fa fa-arrow-left"></i> Volver
+        </a>
+    </div>
+        
+    <!-- Nuevo: Formulario para añadir permisos de Puertas y Horarios -->
+    <div id="bloquePermisoPuerta" style="display:none;">
+    <h2>Permisos de Puertas por Tipo de Usuario</h2>
+    <!-- Tabla de permisos existentes -->
+    <table class="table table-bordered table-hover">
+        <thead>
+            <tr>
+                <th>Puerta</th>
+                <th>Horario</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for permiso in permisos_puertas %}
+                <tr>
+                    <td>{{ permiso.puerta.puerta }}</td>
+                    <td>{{ permiso.horario.nombre }}</td>
+                    <td>
+                        <form method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="permiso_puerta_id" value="{{ permiso.id }}">
+                            <input type="hidden" name="from_block" value="bloquePermisoPuerta">
+                            <button type="submit" name="delete_permiso_puerta" class="btn btn-danger btn-sm">
+                                <i class="fa fa-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="3">No hay permisos de puertas y horarios asociados a este tipo de usuario.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // 1) Asignamos IDs a los <select> que no tienen
+      const selectPuerta  = document.querySelector('select[name="{{ permiso_puerta_form.puerta.name }}"]');
+      const selectHorario = document.querySelector('select[name="{{ permiso_puerta_form.horario.name }}"]');
+      if (selectPuerta)  selectPuerta.id  = 'permiso_puerta_select';
+      if (selectHorario) selectHorario.id = 'permiso_horario_select';
+
+      // 2) Recogemos referencias definitivas
+      const puertaField       = document.getElementById('permiso_puerta_select');
+      const horarioFieldPuerta= document.getElementById('permiso_horario_select');
+      const submitBtnPuerta   = document.querySelector('button[name="add_permiso_puerta"]');
+      const errorMsgPuerta    = document.getElementById('permiso_error');
+      const tipoUsuarioId     = "{{ tipo_usuario.id }}";
+
+      // Deshabilitamos el botón hasta que comprobemos
+      if (submitBtnPuerta) submitBtnPuerta.disabled = true;
+
+      // 3) Función de validación
+      function validatePermisoPuerta() {
+        const puerta  = puertaField.value;
+        const horario = horarioFieldPuerta.value;
+
+        if (puerta && horario) {
+          const url = "{% url 'check_permiso_exists' %}"
+                    + "?puerta=" + encodeURIComponent(puerta)
+                    + "&horario=" + encodeURIComponent(horario)
+                    + "&tipo_usuario_id=" + tipoUsuarioId;
+
+          fetch(url)
+            .then(r => r.json())
+            .then(data => {
+              if (data.exists) {
+                errorMsgPuerta.textContent = 'Ya existe un permiso para esta puerta y horario.';
+                errorMsgPuerta.style.display = 'block';
+                submitBtnPuerta.disabled = true;
+              } else {
+                errorMsgPuerta.style.display = 'none';
+                submitBtnPuerta.disabled = false;
+              }
+            })
+            .catch(err => {
+              console.error(err);
+              errorMsgPuerta.textContent = 'Error al verificar el permiso. Inténtalo de nuevo.';
+              errorMsgPuerta.style.display = 'block';
+              submitBtnPuerta.disabled = true;
+            });
+        } else {
+          // campos vacíos: no mostramos error pero bloqueamos
+          errorMsgPuerta.style.display = 'none';
+          submitBtnPuerta.disabled = true;
+        }
+      }
+
+      // 4) Conectamos los eventos y hacemos la primera llamada
+      if (puertaField && horarioFieldPuerta) {
+        puertaField.addEventListener('change',  validatePermisoPuerta);
+        horarioFieldPuerta.addEventListener('change', validatePermisoPuerta);
+        validatePermisoPuerta();
+      }
+    });
+    </script>
+
+    <!-- Formulario para añadir nuevo permiso de Puerta y Horario -->
+    <div class="mt-4">
+        <h4>Añadir Permiso de Tipo de Usuario para una Puerta y un Horario</h4>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="from_block" value="bloquePermisoPuerta">
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="{{ permiso_puerta_form.puerta.id_for_label }}">Puerta</label>
+                    {{ permiso_puerta_form.puerta|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="{{ permiso_puerta_form.horario.id_for_label }}">Horario</label>
+                    {{ permiso_puerta_form.horario|add_class:"form-control" }}
+                </div>
+            </div>
+            <div id="permiso_error" class="text-danger" style="display:none;"></div>
+            <br>
+            <button type="submit" name="add_permiso_puerta" class="btn btn-primary">Añadir Permiso</button>
+            <br>
+            <br>
+        </form>
+    </div>
+    </div>
+
+    <div id="bloquePermisoInstalacion" style="display:none;">
+    <!-- Permisos de Instalaciones -->
+    <h2 class="mt-4">Permisos de Instalaciones por Tipo de Usuario</h2>
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Instalación</th>
+                <th>Horario</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for permiso in permisos_instalaciones %}
+            <tr>
+                <td>{{ permiso.instalaciones.nombre }}</td>
+                <td>{{ permiso.horario.nombre }}</td>
+                <td>
+                    <form method="post" action="{% url 'tipo_usuario_update' pk=object.pk %}" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="permiso_id" value="{{ permiso.id }}">
+                        <input type="hidden" name="from_block" value="bloquePermisoInstalacion">
+                        <button type="submit" name="delete_permiso" class="btn btn-danger btn-sm">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3">No hay permisos de instalaciones para este tipo de usuario.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+        
+    <h4 class="mt-4">Añadir Permiso de Tipo de Usuario para una Instalación y un Horario</h4>
+    <form method="post" id="permiso-form">
+        {% csrf_token %}
+        <input type="hidden" name="from_block" value="bloquePermisoInstalacion">
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="{{ permiso_form.instalaciones.id_for_label }}">Instalación</label>
+                {{ permiso_form.instalaciones|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="{{ permiso_form.horario.id_for_label }}">Horario</label>
+                {{ permiso_form.horario|add_class:"form-control" }}
+            </div>
+        </div>
+        <div id="permiso_error" class="text-danger" style="display:none;"></div>
+        <br>
+        <button type="submit" name="add_permiso_instalacion" class="btn btn-primary">Añadir Permiso</button>
+                
+        <script>
+        document.addEventListener('DOMContentLoaded', function() {
+        // buscamos el select por su name y le ponemos un id fijo
+        const horarioInst = document.querySelector('select[name="{{ permiso_form.horario.name }}"]');
+        if (horarioInst) {
+            horarioInst.id = 'horario_instalacion_select';
+        }
+        });
+        </script>
+    </form>
+    <!-- Contenedor para el mensaje de error -->
+    <br>
+    <br>
+    </div>
+        
+    {% endif %}
+
+    {% if not object %}
+    <button type="button" class="btn btn-secondary mb-3" onclick="window.history.back()">
+        <i class="fa fa-arrow-left"></i> Volver
+    </button>
+    {% endif %}
+
+    {% if messages %}
+    <!-- Aquí puedes manejar mensajes de Django si los tienes -->
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="id_nombre">Nombre</label>
+                {{ form.nombre|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_comunidad_id">Comunidad</label>
+                {% if object %}
+                    {{ form.comunidad_id|add_class:"form-control" }}
+                {% else %}
+                    {{ form.comunidad_id|add_class:"form-control" }}
+                {% endif %}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_descripcion">Descripción</label>
+                {{ form.descripcion|add_class:"form-control" }}
+            </div>
+            <br>
+            <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+        </div>
+        </div>
+        <br>
+    </form>
+    <br>
+</div>
+
+<script>
+// Script para mostrar automáticamente el bloque correcto basado en el anchor de la URL
+document.addEventListener('DOMContentLoaded', function() {
+    const hash = window.location.hash;
+    if (hash) {
+        const blockId = hash.substring(1); // Remover el #
+        const block = document.getElementById(blockId);
+        if (block) {
+            block.style.display = 'block';
+        }
+    }
+});
+
+function mostrarBloque(bloqueId) {
+    const bloques = ['bloquePermisoPuerta', 'bloquePermisoInstalacion'];
+    bloques.forEach(function(bloque) {
+        document.getElementById(bloque).style.display = 'none';
+    });
+    document.getElementById(bloqueId).style.display = 'block';
+    
+    // Actualizar la URL con el anchor
+    window.location.hash = bloqueId;
+}
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const comunidadSelect = document.getElementById('id_comunidad_id');
+        const horarioSelect = document.getElementById('{{ permiso_puerta_form.horario.auto_id }}');
+        const horarioInstSelect = document.getElementById('horario_instalacion_select');
+
+        // Deshabilitar el campo Horario si no hay comunidad seleccionada
+        if (!comunidadSelect.value) {
+            horarioSelect.disabled = true;
+        }
+            
+        // Escuchar cambios en el campo Comunidad
+        comunidadSelect.addEventListener('change', function() {
+            const comunidadId = comunidadSelect.value;
+            if (comunidadId) {
+                fetchHorarios(comunidadId);
+            } else {
+                // Si no hay comunidad seleccionada, limpiar y deshabilitar el campo Horario
+                horarioSelect.innerHTML = '<option value="">-- Seleccionar Horario --</option>';
+                horarioSelect.disabled = true;
+            }
+        });
+            
+        // Función para obtener los horarios vía AJAX
+        function fetchHorarios(comunidadId) {
+            fetch("{% url 'get_horarios' %}?comunidad=" + comunidadId)
+            .then(response => response.json())
+            .then(data => {
+                // Limpiar el campo Horario y añadir la opción por defecto
+                horarioSelect.innerHTML = '<option value="">-- Seleccionar Horario --</option>';
+                // Iterar sobre los horarios y añadirlos como opciones
+                data.horarios.forEach(function(horario) {
+                    const option = document.createElement('option');
+                    option.value = horario.id;
+                    option.text = horario.nombre;
+                    horarioSelect.add(option);
+                });
+                horarioSelect.disabled = false;
+            })
+            .catch(error => {
+                console.error('Error al cargar los horarios:', error);
+                horarioSelect.innerHTML = '<option value="">Error al cargar horarios</option>';
+                horarioSelect.disabled = true;
+            });
+        }
+            
+        // Si hay una comunidad seleccionada al cargar la página, obtener los horarios
+        if (comunidadSelect.value) {
+            fetchHorarios(comunidadSelect.value);
+        }
+
+        // Y al cambiar la comunidad
+        comunidadSelect.addEventListener('change', function() {
+            if (this.value) {
+                fetchHorarios(this.value);
+            } else {
+                horarioSelect.innerHTML = '<option value="">-- Seleccionar Horario --</option>';
+                horarioSelect.disabled = true;
+                if (horarioInstSelect) {
+                    horarioInstSelect.innerHTML = '<option value="">-- Seleccionar Horario --</option>';
+                    horarioInstSelect.disabled = true;
+                }
+            }
+        });
+    });
+</script>
+
+<!-- Agregar el script aquí -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Configuración para el formulario de Permiso de Puerta
+        const puertaField = document.getElementById('{{ permiso_puerta_form.puerta.auto_id }}');
+        const horarioFieldPuerta = document.getElementById('{{ permiso_puerta_form.horario.auto_id }}');
+        const submitBtnPuerta = document.querySelector('button[name="add_permiso_puerta"]');
+        const errorMsgPuerta = document.getElementById('permiso_error');
+        const tipoUsuarioId = "{{ tipo_usuario.id }}";
+
+        if (submitBtnPuerta) {
+            submitBtnPuerta.disabled = true;
+        }
+
+        function validatePermisoPuerta() {
+            const puerta = puertaField.value;
+            const horario = horarioFieldPuerta.value;
+
+            if (puerta && horario) {
+                const url = "{% url 'check_permiso_exists' %}?puerta=" + puerta + "&horario=" + horario + "&tipo_usuario_id=" + tipoUsuarioId;
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.exists) {
+                            errorMsgPuerta.style.display = 'block';
+                            errorMsgPuerta.textContent = 'Ya existe un permiso para esta puerta y horario.';
+                            submitBtnPuerta.disabled = true;
+                        } else {
+                            errorMsgPuerta.style.display = 'none';
+                            submitBtnPuerta.disabled = false;
+                        }
+                    })
+                    .catch(error => {
+                        errorMsgPuerta.textContent = 'Error al verificar el permiso. Intente nuevamente.';
+                        errorMsgPuerta.style.display = 'block';
+                        submitBtnPuerta.disabled = true;
+                    });
+            } else {
+                errorMsgPuerta.style.display = 'none';
+                submitBtnPuerta.disabled = true;
+            }
+        }
+
+        puertaField.addEventListener('change', validatePermisoPuerta);
+        horarioFieldPuerta.addEventListener('change', validatePermisoPuerta);
+        validatePermisoPuerta();
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function() {
+    // Asegúrate de que los elementos tengan el ID correcto en el HTML
+    const instalacionField = document.getElementById('id_instalaciones');
+    const horarioFieldInstalacion = document.getElementById('id_horario');
+    const submitBtnInstalacion = document.querySelector('button[name="add_permiso_instalacion"]');
+    const errorMsgInstalacion = document.getElementById('permiso_error');
+
+    if (submitBtnInstalacion) {
+        submitBtnInstalacion.disabled = true;
+    }
+
+    function validatePermisoInstalacion() {
+        const instalacion = instalacionField.value;
+        const horario = horarioFieldInstalacion.value;
+
+        if (instalacion && horario) {
+            const url = "{% url 'check_permiso_instalacion_exists' %}?instalacion=" + instalacion + "&horario=" + horario + "&tipo_usuario_id=" + "{{ tipo_usuario.id }}";
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.exists) {
+                        errorMsgInstalacion.style.display = 'block';
+                        errorMsgInstalacion.textContent = 'Ya existe un permiso para esta instalación y horario.';
+                        submitBtnInstalacion.disabled = true;
+                    } else {
+                        errorMsgInstalacion.style.display = 'none';
+                        submitBtnInstalacion.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error al verificar el permiso:', error);
+                    errorMsgInstalacion.textContent = 'Error al verificar el permiso. Intente nuevamente.';
+                    errorMsgInstalacion.style.display = 'block';
+                    submitBtnInstalacion.disabled = true;
+                });
+        } else {
+            errorMsgInstalacion.style.display = 'none';
+            submitBtnInstalacion.disabled = true;
+        }
+    }
+
+    instalacionField.addEventListener('change', validatePermisoInstalacion);
+    horarioFieldInstalacion.addEventListener('change', validatePermisoInstalacion);
+    validatePermisoInstalacion();
+});
+    });
+</script>
+
+{% if object %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const comunidadSelect = document.getElementById('id_comunidad_id');
+            
+        if (comunidadSelect) {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = comunidadSelect.name;
+            hiddenInput.value = comunidadSelect.value;
+                
+            const disabledClone = comunidadSelect.cloneNode(true);
+            disabledClone.setAttribute('disabled', true);
+                
+            comunidadSelect.parentElement.replaceChild(disabledClone, comunidadSelect);
+            disabledClone.parentElement.appendChild(hiddenInput);
+        }
+    });
+</script>
+{% endif %}
+
+{% endblock %}

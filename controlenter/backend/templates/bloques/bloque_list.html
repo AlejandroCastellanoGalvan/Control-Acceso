@@ -1,0 +1,134 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+    <div class="container-fluid">
+
+    <div class="d-flex align-items-center gap-2 my-3 flex-wrap">
+                {% if can_create_delete_update %}
+                <a href="{% url 'bloque_create' %}" class="btn btn-primary my-3">
+                    <i class="fa fa-plus"></i> Crear Bloque
+                </a>
+                {% endif %}
+                
+        <a href="{% url 'comunidad_list' %}?{{ request.GET.urlencode }}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i> Volver
+        </a>
+    </div>
+        <div class="row">
+            <div class="col-sm-12">
+                <h3>Gestión de Bloques</h3>
+                <hr>
+                <form method="get" class="form-inline my-3">
+                    <div class="form-group mr-2">
+                        <label for="id_comunidad" class="mr-2">Filtrar por Comunidad:</label>
+                        <select name="comunidad" id="id_comunidad" class="form-control" onchange="this.form.submit()">
+                            <option value="">-- Seleccionar Comunidad --</option>
+                            {% for comunidad in comunidades_usuario %}
+                                <option value="{{ comunidad.pk }}" {% if request.GET.comunidad == comunidad.pk|stringformat:"s" %}selected{% endif %}>
+                                    {{ comunidad }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </form>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>COMUNIDAD</th>
+                                <th>BLOQUE</th>
+                                <th>DESCRIPCIÓN</th>
+                                <th>ACCIONES</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for bloque in bloques %}
+                            <tr>
+                                <td>{{ bloque.comunidad }}</td>
+                                <td>{{ bloque.bloque }}</td>
+                                <td>{{ bloque.descripcion|default_if_none:"" }}</td>
+                                <td>
+                                    {% if can_create_delete_update %}
+                                    <a href="{% url 'bloque_update' bloque.pk %}" class="btn btn-warning btn-sm">
+                                        <i class="fa fa-edit"></i>
+                                    </a>
+                                    <!-- Botón que abre el modal -->
+                                    <button type="button"
+                                            class="btn btn-danger btn-sm"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#confirmDeleteBloqueModal{{ bloque.pk }}">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+
+                                    <!-- Modal de confirmación -->
+                                    <div class="modal fade" id="confirmDeleteBloqueModal{{ bloque.pk }}" tabindex="-1" aria-labelledby="confirmDeleteBloqueLabel{{ bloque.pk }}" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content">
+                                        <form method="post" action="{% url 'bloque_delete' bloque.pk %}">
+                                            {% csrf_token %}
+                                            <div class="modal-header">
+                                            <h5 class="modal-title" id="confirmDeleteBloqueLabel{{ bloque.pk }}">Confirmar eliminación</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                            ¿Estás seguro de que deseas eliminar el bloque <strong>{{ bloque.bloque }}</strong>?
+                                            </div>
+                                            <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                            <button type="submit" class="btn btn-danger">Eliminar</button>
+                                            </div>
+                                        </form>
+                                        </div>
+                                    </div>
+                                    </div>
+
+                                    {% endif %}
+                                    
+                                    {% if can_edit_only %}
+                                    <a href="{% url 'bloque_update' bloque.pk %}" class="btn btn-warning btn-sm">
+                                        <i class="fa fa-edit"></i>
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% include "paginacion/paginacion.html" %}
+
+            </div>
+        </div>
+        <br><br><br>
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const menuIcon = document.getElementById('menu-icon');
+        const dropdownMenu = document.getElementById('dropdown-menu');
+
+        menuIcon.addEventListener('mouseenter', function () {
+            dropdownMenu.style.display = 'block';
+        });
+
+        menuIcon.addEventListener('mouseleave', function () {
+            setTimeout(function () {
+                if (!dropdownMenu.matches(':hover')) {
+                    dropdownMenu.style.display = 'none';
+                }
+            }, 200);
+        });
+
+        dropdownMenu.addEventListener('mouseleave', function () {
+            dropdownMenu.style.display = 'none';
+        });
+
+        dropdownMenu.addEventListener('mouseenter', function () {
+            dropdownMenu.style.display = 'block';
+        });
+    });
+</script>
+
+{% endblock %}

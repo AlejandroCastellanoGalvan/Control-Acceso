@@ -1,0 +1,690 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block title %}{% if object %}Editar Instalación{% else %}Crear Instalación{% endif %}{% endblock %}
+
+{% block content %}
+    <div class="container mt-5">
+
+        {% if object %}
+
+        <!-- Botones para mostrar/ocultar los bloques -->
+<div class="d-flex justify-content-start mb-3">
+    <button style="margin-right: 20px;" class="btn btn-secondary mr-2" onclick="mostrarBloque('bloqueInstalaciones')">
+        <i class="fa fa-door-open"></i> Instalaciones
+    </button>
+    <button style="margin-right: 20px;" class="btn btn-primary mr-2" onclick="mostrarBloque('bloquePuertas')">
+        <i class="fa fa-door-open"></i> Puertas Asociadas
+    </button>
+    {% if user.is_authenticated %}
+    {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador' or user.userprofile.nivel_usuario == 'Gestor Avanzado' %}
+    <button style="margin-right: 20px;" class="btn btn-warning mr-2" onclick="mostrarBloque('bloquePermisosTipoUsuario')">
+        <i class="fa fa-user-tag"></i> Permisos de Tipo de Usuario
+    </button>
+
+    <button style="margin-right: 20px;" class="btn btn-dark" onclick="mostrarBloque('bloquePermisosLlaves')">
+        <i class="fa fa-key"></i> Permisos de Llaves
+    </button>
+
+    {% endif %}
+
+    {% endif %}
+    <a href="{% url 'instalaciones_list' %}?{{ request.GET.urlencode }}" class="btn btn-secondary mb-3">
+        <i class="fa fa-arrow-left"></i> Volver
+    </a>
+
+</div>
+
+
+
+
+
+<!-- Bloque: Puertas Asociadas y Añadir Puerta -->
+<div id="bloquePuertas" style="display: none;">
+    <h2 class="mt-4">Puertas Asociadas a la instalación: {{instalacion.nombre}} </h2>
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Nombre de la Puerta</th>
+                <th>Descripción</th>
+            {% if user.is_authenticated %}
+            {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador' or user.userprofile.nivel_usuario == 'Gestor Avanzado' %}
+                <th>Acciones</th>
+            {% endif %}
+            {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for puerta in puertas_asociadas %}
+            <tr>
+                <td>{{ puerta.puerta }}</td>
+                <td>{{ puerta.descripcion|default:"-" }}</td>
+                {% if user.is_authenticated %}
+                {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador' or user.userprofile.nivel_usuario == 'Gestor Avanzado' %}
+                <td>
+                    {% if puerta.accion %}
+                        <!-- Botón desactivado visualmente si tiene acción -->
+                        <button class="btn btn-danger btn-sm">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    {% else %}
+
+                        <form method="post" action="{% url 'instalaciones_update' pk=object.pk %}" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="delete_puerta_id" value="{{ puerta.id }}">
+                            <button type="submit" name="delete_puerta" class="btn btn-danger btn-sm">
+                                <i class="fa fa-trash"></i>
+                            </button>
+                        </form>
+                    {% endif %}
+                </td>
+                {% endif %}
+                {% endif %}
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3">No hay puertas asociadas a esta instalación.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+        {% if user.is_authenticated %}
+        {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador' or user.userprofile.nivel_usuario == 'Gestor Avanzado' %}
+    <!-- Formulario para añadir puerta -->
+    <h2 class="mt-4">Añadir Puerta a la Instalación</h2>
+    <form method="post" action="{% url 'instalaciones_update' pk=object.pk %}" id="formAddPuerta">
+        {% csrf_token %}
+        <div class="form-group col-md-6">
+            <label for="id_puerta">Puertas Disponibles</label>
+            <select name="puerta" id="id_puerta" class="form-control">
+                <option value="">-- Seleccione una puerta --</option>
+                {% for puerta in puertas_disponibles %}
+                    <option value="{{ puerta.id }}">{{ puerta.puerta }}</option>
+                {% endfor %}
+            </select>
+            <small id="puerta-warning" class="text-danger mt-2 d-none">
+                ⚠️ Esta puerta tiene permisos de tipo de usuario asociados, no puede ser añadida a la instalación.
+            </small>
+        </div>
+        <br>
+        <button type="submit" name="add_puerta" class="btn btn-primary" id="btnAddPuerta">Añadir Puerta</button>
+    </form>
+    
+        {% endif %}
+        {% endif %}
+</div>
+
+
+
+<!-- Bloque: Permisos de Tipo de Usuario y Añadir Permiso de Tipo de Usuario -->
+<div id="bloquePermisosTipoUsuario" style="display: none;">
+    <h2 class="mt-4">Permisos de Tipo de Usuario de la instalación: {{instalacion.nombre}}</h2>
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Horario</th>
+                <th>Tipo de Usuario</th>
+                <th>Estado de la Petición</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for permiso in permisos_tipo_usuarios %}
+            <tr>
+                <td>{{ permiso.horario.nombre }}</td>
+                <td>{{ permiso.tipo_usuario.nombre }}</td>
+                <td>{{ estado_permisos|default_if_none:"Desconocido"|dict_get:permiso.id }}</td>
+                <td>
+                    <form method="post" action="{% url 'instalaciones_update' pk=object.pk %}" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="permiso_id" value="{{ permiso.id }}">
+                        <button type="submit" name="delete_permiso" class="btn btn-danger btn-sm">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4">No hay permisos de tipo de usuario para esta instalación.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Formulario para añadir permisos de tipo de usuario -->
+    <h2 class="mt-4">Añadir Permiso de Tipo de Usuario</h2>
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="id_horario">Horario</label>
+                <select name="horario" id="id_horario" class="form-control">
+                    <option value="">-- Seleccionar Horario --</option>
+                    {% for horario in horarios %}
+                        <option value="{{ horario.id }}">{{ horario.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_tipo_usuario">Tipo de Usuario</label>
+                <select name="tipo_usuario" id="id_tipo_usuario" class="form-control">
+                    <option value="">-- Seleccionar Tipo de Usuario --</option>
+                    {% for tipo_usuario in tipos_usuario %}
+                        <option value="{{ tipo_usuario.id }}">{{ tipo_usuario.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <br>
+        <button type="submit" name="add_permiso_tipo_usuario" class="btn btn-primary">Añadir Permiso</button>
+    </form>
+</div>
+
+<!-- Bloque: Permisos de Llaves -->
+<div id="bloquePermisosLlaves" style="display: none;">
+    <h2 class="mt-4">Permisos de Llaves de la instalación: {{instalacion.nombre}}</h2>
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Instalación</th>
+                <th>Horario</th>
+                <th>Llave</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for permiso in permisos_llaves %}
+            <tr>
+                <td>{{ permiso.instalaciones.nombre }}</td>
+                <td>{{ permiso.horario.nombre }}</td>
+                <td>{{ permiso.llaves.llave }}</td>
+                <td>
+                    <a href="{% url 'permisos_llaves_update' permiso.id %}" class="btn btn-warning btn-sm">
+                        <i class="fa fa-edit"></i>
+                    </a>
+                    <form method="post" action="{% url 'instalaciones_update' pk=object.pk %}" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="permiso_llave_id" value="{{ permiso.id }}">
+                        <button type="submit" name="delete_permiso_llave" class="btn btn-danger btn-sm">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4">No hay permisos de llaves para esta instalación.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+
+    <!-- Tabla de usuarios en la comunidad -->
+<div id="bloqueInstalaciones" style="{% if object %}display: none;{% else %}display: block;{% endif %}">
+    
+
+    {% endif %}
+
+        
+        {% if not object %}
+        <a href="{% url 'instalaciones_list' %}?{{ request.GET.urlencode }}" class="btn btn-secondary mb-3">
+            <i class="fa fa-arrow-left"></i> Volver
+        </a>
+
+    {% endif %}
+    <h1 class="mb-4">{% if object %}Editar {{instalacion.nombre}}{% else %}Crear Instalación{% endif %}</h1>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="id_nombre">Nombre</label>
+                {{ form.nombre|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_comunidad">Comunidad</label>
+                {% if object and form.comunidad.value %}
+                    {{ form.comunidad|add_class:"form-control" }}
+                    <input type="hidden" name="comunidad" value="{{ form.comunidad.value }}">
+                {% else %}
+                    {{ form.comunidad|add_class:"form-control" }}
+                {% endif %}
+            </div>
+        </div>
+    
+        <div class="form-row">
+            <div class="form-group col-md-4">
+                <label for="id_conbonocantidad">Con Bono Cantidad Sin Calendario</label>
+                {{ form.conbonocantidad|add_class:"form-check-input" }}
+            </div>
+            <div class="form-group col-md-4">
+                <label for="id_conbonofecha">Con Bono Fecha Sin Calendario</label>
+                {{ form.conbonofecha|add_class:"form-check-input" }}
+            </div>
+
+        </div>
+    
+        <div class="form-group col-md-4">
+            <label for="id_es_reservable_sin_bonos">Con Calendario Sin Bonos</label>
+            {{ form.es_reservable_sin_bonos|add_class:"form-check-input" }}
+        </div>
+
+        <div class="form-group col-md-4">
+            <label for="id_es_reservable_con_bonos">Con Calendario Con Bonos</label>
+            {{ form.es_reservable_con_bonos|add_class:"form-check-input" }}
+        </div>
+        
+        <div id="reserva-config" style="display: none;">
+            <div class="form-group col-md-4">
+                <label for="id_max_dias_reserva_usuario">Máximo de reservas por día (usuario)</label>
+                {{ form.max_dias_reserva_usuario|add_class:"form-control" }}
+            </div>
+        
+            <div class="form-group col-md-4">
+                <label for="id_min_antes_aper_entrada">Minutos antes para apertura de entrada</label>
+                {{ form.min_antes_aper_entrada|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-4">
+                <label for="id_min_despues_aper_salida">Minutos después para cierre de salida</label>
+                {{ form.min_despues_aper_salida|add_class:"form-control" }}
+            </div>
+        
+            <!-- Aquí podrías añadir también los campos de horarios si están agrupados -->
+            <div id="bloqueHorarios">
+                <h4>Horarios por día</h4>
+
+        <!-- Botón para copiar de Lunes a resto y festivos -->
+        <div class="mb-3">
+            <button id="copyMonday" type="button" class="btn btn-secondary">
+            Copiar horario de Lunes a todos los días 
+            </button>
+        </div>
+
+        <!-- Lunes -->
+        <fieldset class="border p-2 mb-4">
+            <legend class="w-auto">Lunes</legend>
+            <div class="d-flex">
+                <div class="form-group mr-2">
+                    <label for="id_lunes_desde_1">Desde 1</label>
+                    {{ form.lunes_desde_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_lunes_hasta_1">Hasta 1</label>
+                    {{ form.lunes_hasta_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_lunes_desde_2">Desde 2</label>
+                    {{ form.lunes_desde_2|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_lunes_hasta_2">Hasta 2</label>
+                    {{ form.lunes_hasta_2|add_class:"form-control" }}
+                </div>
+
+            </div>
+        </fieldset>
+
+        <!-- Martes -->
+        <fieldset class="border p-2 mb-4">
+            <legend class="w-auto">Martes</legend>
+            <div class="d-flex">
+                <div class="form-group mr-2">
+                    <label for="id_martes_desde_1">Desde 1</label>
+                    {{ form.martes_desde_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_martes_hasta_1">Hasta 1</label>
+                    {{ form.martes_hasta_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_martes_desde_2">Desde 2</label>
+                    {{ form.martes_desde_2|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_martes_hasta_2">Hasta 2</label>
+                    {{ form.martes_hasta_2|add_class:"form-control" }}
+                </div>
+
+            </div>
+        </fieldset>
+
+        <!-- Miércoles -->
+        <fieldset class="border p-2 mb-4">
+            <legend class="w-auto">Miércoles</legend>
+            <div class="d-flex">
+                <div class="form-group mr-2">
+                    <label for="id_miercoles_desde_1">Desde 1</label>
+                    {{ form.miercoles_desde_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_miercoles_hasta_1">Hasta 1</label>
+                    {{ form.miercoles_hasta_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_miercoles_desde_2">Desde 2</label>
+                    {{ form.miercoles_desde_2|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_miercoles_hasta_2">Hasta 2</label>
+                    {{ form.miercoles_hasta_2|add_class:"form-control" }}
+                </div>
+
+            </div>
+        </fieldset>
+
+        <!-- Jueves -->
+        <fieldset class="border p-2 mb-4">
+            <legend class="w-auto">Jueves</legend>
+            <div class="d-flex">
+                <div class="form-group mr-2">
+                    <label for="id_jueves_desde_1">Desde 1</label>
+                    {{ form.jueves_desde_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_jueves_hasta_1">Hasta 1</label>
+                    {{ form.jueves_hasta_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_jueves_desde_2">Desde 2</label>
+                    {{ form.jueves_desde_2|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_jueves_hasta_2">Hasta 2</label>
+                    {{ form.jueves_hasta_2|add_class:"form-control" }}
+                </div>
+
+            </div>
+        </fieldset>
+
+        <!-- Viernes -->
+        <fieldset class="border p-2 mb-4">
+            <legend class="w-auto">Viernes</legend>
+            <div class="d-flex">
+                <div class="form-group mr-2">
+                    <label for="id_viernes_desde_1">Desde 1</label>
+                    {{ form.viernes_desde_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_viernes_hasta_1">Hasta 1</label>
+                    {{ form.viernes_hasta_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_viernes_desde_2">Desde 2</label>
+                    {{ form.viernes_desde_2|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_viernes_hasta_2">Hasta 2</label>
+                    {{ form.viernes_hasta_2|add_class:"form-control" }}
+                </div>
+
+            </div>
+        </fieldset>
+
+        <!-- Sábado -->
+        <fieldset class="border p-2 mb-4">
+            <legend class="w-auto">Sábado</legend>
+            <div class="d-flex">
+                <div class="form-group mr-2">
+                    <label for="id_sabado_desde_1">Desde 1</label>
+                    {{ form.sabado_desde_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_sabado_hasta_1">Hasta 1</label>
+                    {{ form.sabado_hasta_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_sabado_desde_2">Desde 2</label>
+                    {{ form.sabado_desde_2|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_sabado_hasta_2">Hasta 2</label>
+                    {{ form.sabado_hasta_2|add_class:"form-control" }}
+                </div>
+
+            </div>
+        </fieldset>
+
+        <!-- Domingo -->
+        <fieldset class="border p-2 mb-4">
+            <legend class="w-auto">Domingo</legend>
+            <div class="d-flex">
+                <div class="form-group mr-2">
+                    <label for="id_domingo_desde_1">Desde 1</label>
+                    {{ form.domingo_desde_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_domingo_hasta_1">Hasta 1</label>
+                    {{ form.domingo_hasta_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_domingo_desde_2">Desde 2</label>
+                    {{ form.domingo_desde_2|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_domingo_hasta_2">Hasta 2</label>
+                    {{ form.domingo_hasta_2|add_class:"form-control" }}
+                </div>
+
+            </div>
+        </fieldset>
+            </div>
+        </div>
+    
+        <hr>
+       
+        
+        <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+        <br><br><br>
+
+    <script>
+document.addEventListener('DOMContentLoaded', () => {
+  const btnCopy = document.getElementById('copyMonday');
+  if (!btnCopy) return;
+
+  btnCopy.addEventListener('click', () => {
+    // 1) Capturamos los inputs de Lunes
+    const mondayFields = [
+      'lunes_desde_1','lunes_hasta_1',
+      'lunes_desde_2','lunes_hasta_2',
+      'lunes_desde_3','lunes_hasta_3'
+    ].map(name => document.getElementById('id_' + name))
+     .filter(el => el !== null);
+
+    // 2) Destinos: martes–domingo + festivo1–festivo3
+    const targets = [
+      'martes','miercoles','jueves',
+      'viernes','sabado','domingo',
+      'festivo1','festivo2','festivo3'
+    ];
+
+    // 3) Copiamos valor de cada campo
+    targets.forEach(day => {
+      mondayFields.forEach(src => {
+        const destId = src.id.replace('lunes', day);
+        const dest = document.getElementById(destId);
+        if (dest) dest.value = src.value;
+      });
+    });
+
+    // Feedback
+    btnCopy.textContent = '¡Copiado a días y festivos!';
+    setTimeout(() => {
+      btnCopy.textContent = 'Copiar horario de Lunes a todos los días y festivos';
+    }, 2000);
+  });
+});
+</script>
+
+    </form>
+
+        <script>
+            // Mostrar y ocultar bloques de contenido
+            function mostrarBloque(bloqueId) {
+                var bloques = ['bloquePuertas', 'bloquePermisosTipoUsuario', 'bloquePermisosLlaves', 'bloqueInstalaciones'];
+                bloques.forEach(function(bloque) {
+                    document.getElementById(bloque).style.display = 'none'; // Ocultar todos los bloques
+                });
+                document.getElementById(bloqueId).style.display = 'block'; // Mostrar el bloque seleccionado
+            }
+        </script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const checkConBonos = document.getElementById('id_es_reservable_con_bonos');
+        const checkSinBonos = document.getElementById('id_es_reservable_sin_bonos');
+        const configDiv = document.getElementById('reserva-config');
+
+        function toggleReservaConfig() {
+            if (checkConBonos.checked || checkSinBonos.checked) {
+                configDiv.style.display = 'block';
+            } else {
+                configDiv.style.display = 'none';
+            }
+        }
+
+        checkConBonos.addEventListener('change', toggleReservaConfig);
+        checkSinBonos.addEventListener('change', toggleReservaConfig);
+
+        toggleReservaConfig(); // Ejecutar al cargar
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const conBonoCantidad = document.getElementById('id_conbonocantidad');
+        const conBonoFecha = document.getElementById('id_conbonofecha');
+        const calendarioSinBonos = document.getElementById('id_es_reservable_sin_bonos');
+        const calendarioConBonos = document.getElementById('id_es_reservable_con_bonos');
+    
+        function actualizarChecks(origen) {
+            if (origen === 'cantidad' || origen === 'fecha') {
+                calendarioSinBonos.checked = false;
+                calendarioConBonos.checked = false;
+            }
+    
+            if (origen === 'sinbonos') {
+                conBonoCantidad.checked = false;
+                conBonoFecha.checked = false;
+                calendarioConBonos.checked = false;
+            }
+    
+            if (origen === 'conbonos') {
+                conBonoCantidad.checked = false;
+                conBonoFecha.checked = false;
+                calendarioSinBonos.checked = false;
+            }
+        }
+    
+        conBonoCantidad.addEventListener('change', () => {
+            if (conBonoCantidad.checked) actualizarChecks('cantidad');
+        });
+    
+        conBonoFecha.addEventListener('change', () => {
+            if (conBonoFecha.checked) actualizarChecks('fecha');
+        });
+    
+        calendarioSinBonos.addEventListener('change', () => {
+            if (calendarioSinBonos.checked) actualizarChecks('sinbonos');
+        });
+    
+        calendarioConBonos.addEventListener('change', () => {
+            if (calendarioConBonos.checked) actualizarChecks('conbonos');
+        });
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const puertaSelect = document.getElementById('id_puerta');
+        const instalacionId = "{{ object.id }}";  // ID de la instalación actual
+        const mensajeError = document.createElement('div');
+        mensajeError.classList.add('text-danger', 'mt-2');
+        puertaSelect.parentElement.appendChild(mensajeError);
+
+        puertaSelect.addEventListener('change', function() {
+            const puertaId = puertaSelect.value;
+
+            if (puertaId) {
+                fetch(`/verificar_puerta_instalacion/?puerta_id=${puertaId}&instalacion_id=${instalacionId}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.error) {
+                            mensajeError.innerText = data.mensaje;
+                            puertaSelect.value = '';  // Reiniciar selección para forzar corrección
+                        } else {
+                            mensajeError.innerText = '';  // Limpiar mensaje de error
+                        }
+                    })
+                    .catch(error => console.error('Error al verificar la puerta:', error));
+            } else {
+                mensajeError.innerText = '';  // Limpiar mensaje de error si no hay puerta seleccionada
+            }
+        });
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        {% if object %}
+            mostrarBloque('bloqueInstalaciones');
+        {% endif %}
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Ocultar los alerts automáticamente después de 7 segundos (7000 ms)
+      const alerts = document.querySelectorAll('.alert-dismissible');
+      alerts.forEach(function(alert) {
+        setTimeout(function() {
+          alert.classList.remove('show');  // Para Bootstrap 4
+          alert.classList.add('fade');     // Asegura la transición
+          setTimeout(() => alert.remove(), 300);  // Espera un poco para quitar del DOM
+        }, 7000);
+      });
+  
+      // Cierre manual con la X también debe funcionar
+      const closeButtons = document.querySelectorAll('.alert .close');
+      closeButtons.forEach(function(button) {
+        button.addEventListener('click', function(event) {
+          const alert = button.closest('.alert');
+          alert.classList.remove('show');
+          alert.classList.add('fade');
+          setTimeout(() => alert.remove(), 300);
+        });
+      });
+    });
+  </script>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const selectPuerta = document.getElementById('id_puerta');
+        const btnAdd = document.getElementById('btnAddPuerta');
+        const warning = document.getElementById('puerta-warning');
+
+        const puertasConPermisos = new Set([
+            {% for id in puertas_con_permisos_tipo_usuario %}
+                {{ id }},
+            {% endfor %}
+        ]);
+
+        function checkPuerta() {
+            const selectedId = parseInt(selectPuerta.value);
+            if (puertasConPermisos.has(selectedId)) {
+                btnAdd.disabled = true;
+                warning.classList.remove('d-none');
+            } else {
+                btnAdd.disabled = false;
+                warning.classList.add('d-none');
+            }
+        }
+
+        selectPuerta.addEventListener('change', checkPuerta);
+    });
+    </script>
+
+{% endblock %}

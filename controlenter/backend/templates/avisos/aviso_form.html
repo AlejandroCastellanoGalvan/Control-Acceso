@@ -1,0 +1,33 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+{% block content %}
+<div class="container mt-4">
+  <h1>{% if object %}Editar Aviso{% else %}Crear Aviso{% endif %}</h1>
+  <form method="post">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label for="{{ form.comunidad.id_for_label }}">Comunidad</label>
+      {{ form.comunidad|add_class:"form-control" }}
+    </div>
+    <div class="mb-3">
+      <label for="{{ form.tipo.id_for_label }}">Tipo</label>
+      {{ form.tipo|add_class:"form-control" }}
+    </div>
+    <div class="mb-3">
+      <label for="{{ form.titulo.id_for_label }}">Título</label>
+      {{ form.titulo|add_class:"form-control" }}
+    </div>
+    <div class="mb-3">
+      <label for="{{ form.mensaje.id_for_label }}">Mensaje</label>
+      {{ form.mensaje|add_class:"form-control" }}
+    </div>
+
+    <button type="submit" class="btn btn-success">
+      {% if object %}Actualizar{% else %}Crear{% endif %}
+    </button>
+    {% url 'aviso_list' as list_url %}
+    <a href="{{ list_url }}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}"
+       class="btn btn-secondary">Volver</a>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,153 @@
+<!-- permisos_intalaciones_tipousuarios_form.html -->
+
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block title %}{% if object %}Editar Permiso Tipo Usuarios{% else %}Crear Permiso Tipo Usuarios{% endif %}{% endblock %}
+
+{% block content %}
+    <div class="container mt-5">
+        <a href="{% url 'permisos_tipousuario_list' %}" class="btn btn-secondary mb-3">
+        <i class="fa fa-arrow-left"></i> Volver
+        </a>
+        <h1 class="mb-4">{% if object %}Editar Permiso Tipo Usuarios{% else %}Crear Permiso Tipo Usuarios{% endif %}</h1>
+
+        <div class="form-group col-md-6">
+            <label for="comunidad_select">Comunidad</label>
+            <select id="comunidad_select" name="comunidad" class="form-control">
+                <option value="">Seleccione una comunidad</option>
+                {% for comunidad in comunidades_disponibles %}
+                    <option value="{{ comunidad.id }}">{{ comunidad.comunidad }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+            {{ form.non_field_errors }}
+        </div>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="id_instalaciones">Instalaciones</label>
+                    {{ form.instalaciones|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_tipo_usuario">Tipo de Usuario</label>
+                    {{ form.tipo_usuario|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_horario">Horario</label>
+                    {{ form.horario|add_class:"form-control" }}
+                </div>
+            </div>
+            <br>
+            <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+        </form>
+        <br>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const comunidadSelect = document.getElementById('comunidad_select');  // Selecciona el elemento del DOM para la comunidad.
+            const instalacionesField = document.getElementById('id_instalaciones');  // Selecciona el campo del DOM donde se mostrarán las instalaciones.
+            const tiposUsuarioField = document.getElementById('id_tipo_usuario');  // Selecciona el campo del DOM donde se mostrarán los tipos de usuario.
+            const horariosField = document.getElementById('id_horario');  // Selecciona el campo del DOM donde se mostrarán los horarios.
+            
+            // Deshabilita los campos inicialmente.
+            instalacionesField.disabled = true;
+            tiposUsuarioField.disabled = true;
+            horariosField.disabled = true;
+    
+            // Añade un event listener para detectar cambios en el dropdown de la comunidad.
+            comunidadSelect.addEventListener('change', function() {
+                const comunidadId = comunidadSelect.value;  // Obtiene el ID de la comunidad seleccionada.
+    
+                if (comunidadId) {
+                    // Habilita los campos después de seleccionar una comunidad.
+                    instalacionesField.disabled = false;
+                    tiposUsuarioField.disabled = false;
+                    horariosField.disabled = false;
+    
+                    // Realiza una solicitud GET al servidor para obtener las instalaciones de la comunidad seleccionada.
+                    fetch(`/backend/get_instalaciones/?comunidad=${comunidadId}`)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Error en la respuesta del servidor');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        instalacionesField.innerHTML = '<option value="">Seleccione una instalación</option>';
+                        data.instalaciones.forEach(instalacion => {
+                            const option = document.createElement('option');
+                            option.value = instalacion.id;
+                            option.text = instalacion.nombre;
+                            instalacionesField.add(option);
+                        });
+                    })
+                    .catch(error => {
+                        console.error('Error al cargar las instalaciones:', error);
+                        instalacionesField.innerHTML = '<option value="">Error al cargar instalaciones</option>';
+                    });
+    
+                    // Realiza una solicitud GET al servidor para obtener los tipos de usuario de la comunidad seleccionada.
+                    fetch(`/backend/get_tipos_usuario/?comunidad=${comunidadId}`)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Error en la respuesta del servidor');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        tiposUsuarioField.innerHTML = '<option value="">Seleccione un tipo de usuario</option>';
+                        data.tipos_usuario.forEach(tipoUsuario => {
+                            const option = document.createElement('option');
+                            option.value = tipoUsuario.id;
+                            option.text = tipoUsuario.nombre;
+                            tiposUsuarioField.add(option);
+                        });
+                    })
+                    .catch(error => {
+                        console.error('Error al cargar los tipos de usuario:', error);
+                        tiposUsuarioField.innerHTML = '<option value="">Error al cargar tipos de usuario</option>';
+                    });
+    
+                    // Realiza una solicitud GET al servidor para obtener los horarios de la comunidad seleccionada.
+                    fetch(`/backend/get_horarios/?comunidad=${comunidadId}`)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Error en la respuesta del servidor');
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        horariosField.innerHTML = '<option value="">Seleccione un horario</option>';
+                        data.horarios.forEach(horario => {
+                            const option = document.createElement('option');
+                            option.value = horario.id;
+                            option.text = horario.nombre;
+                            horariosField.add(option);
+                        });
+                    })
+                    .catch(error => {
+                        console.error('Error al cargar los horarios:', error);
+                        horariosField.innerHTML = '<option value="">Error al cargar horarios</option>';
+                    });
+    
+                } else {
+                    // Limpia y deshabilita los campos si no se ha seleccionado una comunidad.
+                    instalacionesField.disabled = true;
+                    tiposUsuarioField.disabled = true;
+                    horariosField.disabled = true;
+    
+                    instalacionesField.innerHTML = '<option value="">Seleccione una instalación</option>';
+                    tiposUsuarioField.innerHTML = '<option value="">Seleccione un tipo de usuario</option>';
+                    horariosField.innerHTML = '<option value="">Seleccione un horario</option>';
+                }
+            });
+        });
+    </script>
+    
+{% endblock %}

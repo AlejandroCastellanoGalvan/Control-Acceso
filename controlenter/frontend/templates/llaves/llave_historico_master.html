@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-5">
+    <button type="button" class="btn btn-secondary mr-2" onclick="window.history.back()">
+        <i class="fa fa-arrow-left"></i> Volver
+    </button>
+    <br>
+    <br>
+    <h2 class="mb-4">Histórico de Llave para Master: {{ llave.llave }} <i class="fa fa-history"></i></h2>
+    
+    <div class="table-responsive">
+        <table class="table table-hover table-striped align-middle">
+            <thead class="table-primary">
+                <tr>
+                    <th>Fecha y Hora</th>
+                    <th>Puerta</th>
+                    <th>Tipo</th>
+                    <th>Pin</th>
+                    <th>Código Llave</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for historico in page_obj %}
+                <tr>
+                    <td>{{ historico.fecha_hora_evento|date:"d/m/Y H:i" }}</td>
+                    <td>{{ historico.puerta|default_if_none:"N/A" }}</td>
+                    <td>{{ historico.tipo|default_if_none:"N/A" }}</td>
+                    <td>{{ historico.pin|default_if_none:"N/A" }}</td>
+                    <td>{{ historico.codigo|default_if_none:"N/A" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted">No hay registros históricos para esta llave.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Paginación -->
+        <nav aria-label="Page navigation" class="mt-3">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                </li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+</div>
+
+<style>
+/* Estilos generales */
+h2 {
+    font-weight: 700;
+    color: #3B82F6;
+}
+
+/* Estilos de la tabla */
+.table {
+    font-size: 0.9rem;
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+    background-color: #f9fafb;
+}
+
+.table-hover tbody tr:hover {
+    background-color: #edf2f7;
+}
+
+.table-primary {
+    background-color: #e2e8f0;
+    color: #4a5568;
+}
+
+/* Estilos para la paginación */
+.pagination .page-item.active .page-link {
+    background-color: #3B82F6;
+    border-color: #3B82F6;
+    color: #fff;
+}
+
+.pagination .page-link {
+    color: #3B82F6;
+    border-radius: 5px;
+    border: 1px solid #e2e8f0;
+    transition: background-color 0.2s ease;
+}
+
+.pagination .page-link:hover {
+    background-color: #2563eb;
+    color: #fff;
+}
+</style>
+{% endblock %}

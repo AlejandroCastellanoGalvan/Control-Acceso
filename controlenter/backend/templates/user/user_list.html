@@ -1,0 +1,194 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+<div class="container-fluid">
+    <div class="d-flex justify-content-between">
+        
+
+        {% if can_create_delete_update %}
+        <div>
+        {% url 'user_create' as create_url %}
+        <!-- En lugar de solo pasar comunidad, pasa también search -->
+        <a href="{% url 'user_create' %}?comunidad={{ comunidad_seleccionada }}&search={{ request.GET.search|default:'' }}" class="btn btn-primary">
+            <i class="fa fa-plus"></i> Crear Usuario
+        </a>
+        </div>
+        {% endif %}
+        
+
+    </div>
+    <div class="row">
+        <div class="col-sm-12">
+            <br>
+            <h3>Gestión de Usuarios</h3>
+            <hr>
+                <form method="get" class="form-inline my-3">
+                <div class="form-group mr-2">
+                    <label for="id_comunidad" class="mr-2">Filtrar por Comunidad:</label>
+                    <select
+                    name="comunidad"
+                    id="id_comunidad"
+                    class="form-control"
+                    onchange="this.form.submit()"
+                    >
+                    {% if comunidades_usuario|length > 1 %}
+                        <option
+                        value=""
+                        {% if not comunidad_seleccionada %}selected{% endif %}
+                        >
+                        -- Seleccionar Comunidad --
+                        </option>
+                    {% endif %}
+
+                    {% for com in comunidades_usuario %}
+                        <option
+                        value="{{ com.pk }}"
+                        {% if com.pk|stringformat:"s" == comunidad_seleccionada %}selected{% endif %}
+                        >
+                        {{ com }}
+                        </option>
+                    {% endfor %}
+                    </select>
+                </div>
+
+    
+                <div class="form-group mr-2">
+                    <label for="search" class="mr-2">Buscar:</label>
+                    <div class="input-group">
+                        <input type="text" name="search" id="search" class="form-control" placeholder="Buscar..." value="{{ request.GET.search }}" style="max-width: 300px;">
+                        <div class="input-group-append">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa fa-search"></i> Buscar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="alert alert-info" role="alert">
+        Nota: Para poder eliminar un usuario, este no debe tener llaves activas asociadas.
+    </div>
+
+            
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Nombre</th>
+                            <th>Apellido</th>
+                            <th>Avisos</th>
+                            <th>Nivel de Usuario</th>
+                            <th>Tipo de Usuario</th>
+                            {% if can_edit_only or can_create_delete_update  %}
+                            <th>Acciones</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ user.username }}</td>
+                            <td>{{ user.email|default_if_none:"" }}</td>
+                            <td>{{ user.first_name }}</td>
+                            <td>{{ user.last_name }}</td>
+                            <td>{{ user.userprofile.avisos|yesno:"Sí,No" }}</td>
+                            <td>{{ user.userprofile.nivel_usuario }}</td>
+                            <td>{{ user.userprofile.tipo_usuario|default_if_none:"" }}</td>
+
+                            <!-- Solo mostrar las acciones si el usuario tiene permisos -->
+                            <td>
+                                {% if can_create_delete_update %}
+                                <a href="{% url 'user_update' user.id %}?{{ request.GET.urlencode }}" class="btn btn-warning btn-sm">
+                                    <i class="fa fa-edit"></i>
+                                </a>
+                                
+                                <!-- Botón que abre el modal -->
+                                <button type="button"
+                                        class="btn btn-danger btn-sm btn-delete"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#confirmDeleteUserModal{{ user.id }}"
+                                        data-user-id="{{ user.id }}">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+
+                                <!-- Modal de confirmación -->
+                                <div class="modal fade" id="confirmDeleteUserModal{{ user.id }}" tabindex="-1" aria-labelledby="confirmDeleteUserLabel{{ user.id }}" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content">
+                                            <form method="post" action="{% url 'user_delete' user.id %}?{{ request.GET.urlencode }}">
+                                                {% csrf_token %}
+                                                {% for key, value in request.GET.items %}
+                                                    <input type="hidden" name="{{ key }}" value="{{ value }}">
+                                                {% endfor %}
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title" id="confirmDeleteUserLabel{{ user.id }}">Confirmar eliminación</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    ¿Estás seguro de que deseas eliminar al usuario <strong>{{ user.get_full_name|default:user.username }}</strong>?
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                    <button type="submit" class="btn btn-danger">Eliminar</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {% endif %}
+
+                                {% if can_edit_only %}
+                                <a href="{% url 'user_update' user.id %}?{{ request.GET.urlencode }}" class="btn btn-warning btn-sm">
+                                    <i class="fa fa-edit"></i>
+                                </a>
+                                {% endif %}
+                            </td>
+
+                        </tr>
+                        {% endfor %}
+                    </tbody>    
+                </table>
+            </div>
+          {% include "paginacion/paginacion.html" %}
+
+        </div>
+    </div>
+</div>
+<br><br><br>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Seleccionar todos los botones de eliminar
+        const deleteButtons = document.querySelectorAll('.btn-delete');
+
+        deleteButtons.forEach(button => {
+            const userId = button.getAttribute('data-user-id'); // Obtener el ID del usuario
+            console.log(`Verificando llaves para el usuario: ${userId}`); // Depuración
+
+            // Hacer la solicitud al endpoint
+            fetch(`/backend/check-user-keys/${userId}/`)
+            .then(response => response.json())
+                .then(data => {
+                    if (data.tiene_llaves) {
+                        // Si el usuario tiene llaves, deshabilitar el botón
+                        button.classList.add('disabled');
+                        button.setAttribute('title', 'No puedes eliminar este usuario porque tiene llaves asociadas');
+                        button.style.pointerEvents = 'none'; // Evitar clics en el botón
+                    }
+                })
+                .catch(error => {
+                    console.error('Error verificando llaves asociadas:', error);
+                });
+        });
+    });
+</script>
+
+{% endblock %}
+

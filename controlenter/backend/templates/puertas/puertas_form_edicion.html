@@ -1,0 +1,794 @@
+<!-- templates/puertas/puertas_form.html -->
+
+{% extends "sidebar.html" %}
+{% load static %}
+{% load form_tags %}
+
+{% block content %}
+<div class="container mt-5">
+    {% if object %}
+    
+    <div class="mt-5">
+        <!-- Botones para mostrar/ocultar los bloques -->
+        <div class="d-flex justify-content-start mb-3">
+            <button style="margin-right: 20px;" class="btn btn-secondary" onclick="mostrarBloque('bloquePuerta')">
+                <i class="fa fa-door-open"></i> Puerta
+            </button>
+            <button style="margin-right: 20px;" class="btn btn-primary" onclick="mostrarBloque('bloqueAperturaPin')">
+                <i class="fa fa-key"></i> Apertura PIN y Horarios
+            </button>
+            <button style="margin-right: 20px;" class="btn btn-success" onclick="mostrarBloque('bloqueLlaves')">
+                <i class="fa fa-lock"></i> Llaves Asociadas
+            </button>
+            <button style="margin-right: 20px;" class="btn btn-warning" onclick="mostrarBloque('bloqueBloques')">
+                <i class="fa fa-building"></i> Bloques Asociados
+            </button>
+        {% if user.is_authenticated %}
+        {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador' or user.userprofile.nivel_usuario == 'Gestor Avanzado' %}
+            <button style="margin-right: 20px;" class="btn btn-info" onclick="mostrarBloque('bloqueTiposUsuario')">
+                <i class="fa fa-users"></i> Tipos de Usuario y Horarios
+            </button>
+
+        {% endif %}
+        {% endif %}
+            <button style="margin-right: 20px;" class="btn btn-warning" onclick="mostrarBloque('bloqueLinks')">
+                <i class="fa fa-link"></i> Links Activos y Crear Link
+            </button>
+            
+            <a href="{% url 'puertas_list' %}{% if back_params %}?{% if back_params.comunidad %}comunidad={{ back_params.comunidad }}{% endif %}{% if back_params.search %}&search={{ back_params.search }}{% endif %}{% endif %}"
+            class="btn btn-secondary mb-3">
+                <i class="fa fa-arrow-left"></i> Volver
+            </a>
+        </div>
+    
+      <!-- Bloque: Tipos de Usuario y Horarios -->
+<div id="bloqueTiposUsuario">
+    <br>
+
+    {% if object.instalaciones %}
+        <div class="alert alert-warning">
+            <strong>Atención:</strong> Esta puerta pertenece a la instalación <strong>{{ object.instalaciones.nombre }}</strong>. Para introducir permisos por tipo de usuario, hágalo directamente en la instalación.
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            Es recomendable añadir llaves a los usuarios antes de asignar permisos a esta puerta.
+        </div>
+
+        <h3>Tipos de Usuario y Horarios Asociados de la puerta: {{ object.puerta }}</h3>
+        <table class="table table-bordered table-hover">
+            <thead>
+                <tr>
+                    <th>Tipo de Usuario</th>
+                    <th>Horario</th>
+                    {% if user.is_authenticated %}
+                        {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' or user_profile.nivel_usuario == 'Gestor Avanzado' %}
+                            <th>Acciones</th>
+                        {% endif %}
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for permiso in permisos_tipos_usuarios %}
+                    <tr>
+                        <td>{{ permiso.tipo_usuario.nombre }}</td>
+                        <td>{{ permiso.horario.nombre }}</td>
+                        {% if user.is_authenticated %}
+                            {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' or user_profile.nivel_usuario == 'Gestor Avanzado' %}
+                                <td>
+                                    <form method="post" action="{% url 'permisos_tipousuario_delete' permiso.id %}" style="display:inline;">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="puerta" value="{{ object.id }}">
+                                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('¿Estás seguro de que quieres eliminar este permiso?')">
+                                            <i class="fa fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            {% endif %}
+                        {% endif %}
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="3">No hay tipos de usuario y horarios asociados a esta puerta.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Formulario para añadir nuevos tipos de usuario y horarios -->
+        <div class="mt-5">
+            <h3>Añadir Tipo de Usuario y Horario</h3>
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="{{ form_permisos_tipos_usuarios.tipo_usuario.id_for_label }}">Tipo de Usuario</label>
+                    {{ form_permisos_tipos_usuarios.tipo_usuario|add_class:"form-control" }}
+                </div>
+                <div class="form-group">
+                    <label for="{{ form_permisos_tipos_usuarios.horario.id_for_label }}">Horario</label>
+                    {{ form_permisos_tipos_usuarios.horario | add_class:"form-control"}}
+                </div>
+                <br>
+                <button type="submit" name="add_permiso_tipo_usuario" class="btn btn-primary">Añadir</button>
+                <br>
+            </form>
+        </div>
+        <br>
+    {% endif %}
+</div>
+
+    
+        <!-- Bloque: Llaves Asociadas -->
+        <div id="bloqueLlaves" class="d-none">
+            <h3>Llaves Asociadas de la puerta: {{ object.puerta }}</h3>
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Usuario de la Llave</th>
+                        <th>Llave</th>
+                        <th>Horario</th>
+                        {% if user.is_authenticated %}
+                        {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' or user_profile.nivel_usuario == 'Gestor Avanzado' %}
+                        <th>Acciones</th>
+                        {% endif %}
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for permiso in llaves_asociadas %}
+                    <tr>
+                        <td>{{ permiso.llave.usuario.get_full_name }}</td>
+                        <td>{{ permiso.llave.llave }}</td>
+                        <td>{{ permiso.horario }}</td>
+                        {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' or user_profile.nivel_usuario == 'Gestor Avanzado' %}
+                        <td>
+                            <form method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="remove_llave" value="{{ permiso.llave.pk }}">
+                                <button type="submit" class="btn btn-danger btn-sm"><i class="fa fa-trash"></i></button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3">No hay llaves asociadas</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+    <h3>Llaves por Tipo de Usuario</h3>
+    <table class="table table-bordered table-hover">
+        <thead>
+            <tr>
+                <th>Usuario</th>
+                <th>Llave</th>
+                <th>Tipo de Usuario</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in permisos_tipos_usuarios_puerta %}
+            <tr>
+                <td>{{ row.first_name }} {{ row.last_name }}</td>                
+                <td>{{ row.llave }}</td>
+                <td>{{ row.tipo_usuario }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3">No hay llaves por tipo de usuario con permiso en esta puerta.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+        <h3>Llaves por Tipo de Usuario en la Instalación</h3>
+    <table class="table table-bordered table-hover">
+        <thead>
+            <tr>
+                <th>Usuario</th>
+                <th>Llave</th>
+                <th>Tipo de Usuario</th>
+                <th>Instalación</th>
+
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in permisos_instalacion_tipos_usuarios %}
+            <tr>
+                <td>{{ row.first_name }} {{ row.last_name }}</td>                
+                <td>{{ row.llave}}</td>
+                <td>{{ row.tipo_usuario }}</td>
+                <td>{{ row.instalaciones }}</td>
+
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3">No hay llaves con permisos por tipo de usuario en esta instalación.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+
+    <h3>Llaves asociadas directamente a la instalación</h3>
+    <table class="table table-bordered table-hover">
+        <thead>
+            <tr>
+                <th>Instalacion</th>
+                <th>Usuario</th>
+                <th>Llave</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in permisos_llaves_instalacion %}
+            <tr>
+                <td>{{ row.instalacion_nombre }}</td>
+                <td>{{ row.first_name }} {{ row.last_name }}</td>                
+                <td>{{ row.llave }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="2">No hay llaves asociadas directamente a esta instalación.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    </div>
+        
+    
+        <!-- Bloque: Bloques Asociados -->
+        <div id="bloqueBloques" class="d-none">
+            <h3>Bloques Asociados de la puerta: {{ object.puerta }}</h3>
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Bloque</th>
+                        <th>Comunidad</th>
+                        {% if user.is_authenticated %}
+                        {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' or user_profile.nivel_usuario == 'Gestor Avanzado' %}
+                        <th>Acciones</th>
+                        {% endif %}
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pb in bloques_asociados %}
+                    <tr>
+                        <td>{{ pb.bloque.bloque }}</td>
+                        <td>{{ pb.bloque.comunidad }}</td>
+                        {% if user.is_authenticated %}
+                        {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' or user_profile.nivel_usuario == 'Gestor Avanzado' %}
+                        <td>
+                            <form method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="remove_bloque" value="{{ pb.bloque.pk }}">
+                                <button type="submit" class="btn btn-danger btn-sm"><i class="fa fa-trash"></i></button>
+                            </form>
+                        </td>
+                        {% endif %}
+                        {% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3">No hay bloques asociados</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Bloque: Apertura PIN y Horarios -->
+        <div id="bloqueAperturaPin" class="d-none">
+            <h3>Aperturas PIN y Horarios existentes de la puerta: {{ object.puerta }}</h3>
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>PUERTA</th>
+                        <th>HORARIO</th>
+                        <th>PIN</th>
+                        <th>USUARIO</th>
+                        <th>ACCIONES</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for apertura in aperturas_pin %}
+                    <tr>
+                        <td>{{ apertura.puerta }}</td>
+                        <td>{{ apertura.horario }}</td>
+                        <td>{{ apertura.pin }}</td>
+                        <td>{{ apertura.user.get_full_name }}</td>
+                        <td>
+                            <form method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="remove_apertura_pin" value="{{ apertura.pk }}">
+                                <button type="submit" class="btn btn-danger btn-sm"><i class="fa fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">No hay aperturas PIN y horarios configurados para esta puerta.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% if user.is_authenticated %}
+        {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador' or user.userprofile.nivel_usuario == 'Gestor Avanzado' %}
+            <h3>Añadir Apertura PIN y Horarios</h3>
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="horario_pin_select">Horario</label>
+                    {{ form_apertura_pin.horario|add_class:"form-control"  }}                    
+                </div>
+                <div class="form-group">
+                    <label for="{{ form_apertura_pin.user.id_for_label }}">Usuario</label>
+                    {{ form_apertura_pin.user|add_class:"form-control" }}
+                </div>
+                <div class="form-group">
+                    <label for="{{ form_apertura_pin.pin.id_for_label }}">PIN</label>
+                    {{ form_apertura_pin.pin|add_class:"form-control" }}
+                </div>
+                <br>
+                <button type="submit" name="add_apertura_pin" class="btn btn-primary">Añadir</button>
+            </form>
+        {% endif %}
+        {% endif %}
+    
+            <br>
+        </div>
+
+        <!-- Bloque Links-->
+
+        <div id="bloqueLinks" class="d-none">
+
+        <h4 class="mt-4">Links de Apertura Activos</h4>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Desde</th>
+                    <th>Hasta</th>
+                    <th>Link</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for link in links_apertura %}
+                <tr>
+                    <td>{{ link.dia|date:"d/m/Y" }}</td>
+                    <td>{{ link.hora_inicio|time:"H:i" }}</td>
+                    <td>{{ link.hora_fin|time:"H:i" }}</td>
+                    <td>
+                        <input type="text" class="form-control" value="{{ link.enlace_completo }}" readonly>
+                    </td>
+                    <td>
+                        <button class="btn btn-outline-primary btn-sm" onclick="copiarTexto(this)">Copiar</button>
+                        <!-- Agrega lógica para eliminar si quieres -->
+                        <a href="{% url 'eliminar_link_apertura_panel' link.id %}" class="btn btn-outline-danger btn-sm">
+                            <i class="fa fa-trash"></i> Eliminar
+                        </a>
+                    </td>
+                    
+                </tr>
+                {% empty %}
+                <tr><td colspan="5">No hay enlaces activos.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Formulario de creación -->
+        <h4 class="mt-4">Crear nuevo Link de Apertura</h4>
+        <form method="post">
+            {% csrf_token %}
+            {{ link_apertura_form.dia.label }}: {{ link_apertura_form.dia }}
+            <br>
+            <div class="form-group mt-2">
+                <label for="{{ link_apertura_form.hora_inicio.id_for_label }}">Hora de inicio:</label>
+                {{ link_apertura_form.hora_inicio|add_class:"form-control" }}
+            </div>
+        
+            <div class="form-group mt-2">
+                <label for="{{ link_apertura_form.hora_fin.id_for_label }}">Hora de fin:</label>
+                {{ link_apertura_form.hora_fin|add_class:"form-control" }}
+            </div>
+            <input type="hidden" name="crear_link_apertura" value="1">
+            <button type="submit" class="btn btn-success mt-2">Crear Link</button>
+        </form>
+
+
+
+        <script>
+        function copiarTexto(btn) {
+            const input = btn.closest('tr').querySelector('input');
+            input.select();
+            document.execCommand('copy');
+        }
+        </script>
+
+
+    
+    </div>
+
+
+    {% endif %}
+    
+
+    <div id="bloquePuerta" class="d-none">
+
+    <form method="post">
+        
+    <h2 class="mb-4">
+        {% block title %}
+        {% if object %}
+            Editar Puerta: {{ object.puerta }}
+        {% else %}
+            Crear Puerta
+        {% endif %}
+        {% endblock %}
+    </h2>
+        {% csrf_token %}
+        <div class="form-row">
+            <!-- Comunidad -->
+            <div class="form-group col-md-6">
+                <label for="comunidad_select">Comunidad</label>
+                {% if object %}
+                    <!-- Mostrar comunidad como campo deshabilitado -->
+                    <input type="text" class="form-control" value="{{ object.dispositivo.comunidad }}" disabled>
+                    <input type="hidden" name="comunidad" value="{{ object.dispositivo.comunidad.id }}">
+                {% else %}
+                    <!-- Select de Comunidad -->
+                    <select id="comunidad_select" class="form-control">
+                        <option value="">Seleccione una comunidad</option>
+                        {% for comunidad in comunidades_usuario %}
+                            {% if request.method == 'POST' %}
+                                <option value="{{ comunidad.id }}" {% if comunidad.id|stringformat:"s" == request.POST.comunidad %}selected{% endif %}>{{ comunidad.comunidad }}</option>
+                            {% else %}
+                                <option value="{{ comunidad.id }}">{{ comunidad.comunidad }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                    <!-- Campo oculto para enviar el ID de la comunidad seleccionada -->
+                    <input type="hidden" name="comunidad" id="id_comunidad_hidden">
+                {% endif %}
+            </div>
+
+            <!-- Dispositivo -->
+            <div class="form-group col-md-6">
+                <label for="id_dispositivo">Dispositivo</label>
+                {% if object %}
+                    <!-- Mostrar dispositivo como campo deshabilitado -->
+                    <input type="text" class="form-control" value="{{ object.dispositivo }}" disabled>
+                    <!-- Campo oculto para enviar el ID del dispositivo -->
+                    <input type="hidden" name="dispositivo" value="{{ object.dispositivo.id }}">
+                {% else %}
+                    {{ form.dispositivo|add_class:"form-control" }}
+                {% endif %}
+            </div>
+
+            <!-- Puerta -->
+            <div class="form-group col-md-6">
+                <label for="id_puerta">Nombre Puerta</label>
+                {{ form.puerta|add_class:"form-control" }}
+                {% if form.puerta.errors %}
+                    <div class="text-danger">
+                        {{ form.puerta.errors }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Instalaciones -->
+            <div class="form-group col-md-6">
+                <label for="id_instalaciones">Instalaciones *</label>
+                <small class="form-text" style="color: red;">Este campo no es obligatorio.</small>
+                {% if object %}
+                    {% if not object.instalaciones %}
+                        <!-- Si no hay instalación, mostrar el campo seleccionable -->
+                        {{ form.instalaciones|add_class:"form-control" }}
+                    {% else %}
+                        <!-- Mostrar instalaciones como texto y permitir enviar un valor oculto siempre -->
+                        <input type="text" class="form-control" value="{{ object.instalaciones }}" disabled>
+                        <input type="hidden" name="instalaciones" value="{{ object.instalaciones.id }}">
+                    {% endif %}
+                {% else %}
+                    {{ form.instalaciones|add_class:"form-control" }}
+                {% endif %}
+            </div>
+
+
+            <!-- Num Puerta -->
+            <div class="form-group col-md-6">
+                <label for="id_puerta">Número de Puerta del Dispositivo</label>
+                {{ form.numpuerta|add_class:"form-control" }}
+            </div>
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="form-group col-md-6">
+                <label for="id_segundos_puerta">Segundos de Apertura</label>
+                {{ form.segundos_puerta|add_class:"form-control" }}
+                {% if form.segundos_puerta.errors %}
+                    <div class="text-danger">
+                        {{ form.segundos_puerta.errors|join:", " }}
+                    </div>
+                {% endif %}
+            </div>
+    
+            <div class="form-group col-md-6">
+                <div class="form-check">
+                    {{ form.permitir_link|add_class:"form-check-input" }}
+                    <label class="form-check-label" for="{{ form.permitir_link.id_for_label }}">
+                        Permitir Link de Apertura Remota
+                    </label> 
+                </div>
+            </div>
+
+            <div class="form-group col-md-6">
+                <label for="id_tipo_acceso">Tipo de Acceso</label>
+                {{ form.tipo_acceso|add_class:"form-control" }}
+                {% if form.tipo_acceso.errors %}
+                    <div class="text-danger">
+                        {{ form.tipo_acceso.errors|join:", " }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Descripción -->
+            <div class="form-group col-md-6">
+                <label for="id_descripcion">Descripción</label>
+                {{ form.descripcion|add_class:"form-control" }}
+            </div>
+        </div>
+        <br>
+        {% if user.is_authenticated %}
+        {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador'%}
+        <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+        {% endif %}
+        {% endif %}
+    </form>
+    <br>
+    </div>
+
+
+    
+    <script>
+    function mostrarBloque(bloqueId) {
+        const bloques = ['bloqueTiposUsuario', 'bloqueLlaves', 'bloqueBloques', 'bloqueAperturaPin', 'bloquePuerta', 'bloqueLinks'];
+        bloques.forEach(bloque => {
+            document.getElementById(bloque).classList.add('d-none');
+        });
+        document.getElementById(bloqueId).classList.remove('d-none');
+    }
+    </script>
+
+<script>
+    document.querySelector('form').addEventListener('submit', function() {
+        console.log('Valor de instalaciones:', document.getElementById('id_instalaciones').value);
+    });
+</script>
+
+
+
+<!-- Campo JS en el cual si que funciona que cuando instalaciones está vacio se borre -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const comunidadField = document.getElementById('comunidad_select');
+        const dispositivoField = document.getElementById('id_dispositivo');
+        const instalacionesField = document.getElementById('id_instalaciones');
+        const comunidadHiddenField = document.getElementById('id_comunidad_hidden');
+        
+        const userField = document.getElementById('{{ form_apertura_pin.user.auto_id }}');
+
+        const instalacionesValue = "{{ object.instalaciones|default_if_none:'' }}";
+        if (instalacionesValue === '' || instalacionesValue === 'None' || instalacionesValue === 'Null') {
+            instalacionesField.disabled = false;
+        } else {
+            instalacionesField.disabled = true;
+        }
+
+        if (comunidadField) {
+            if (comunidadField.value) {
+                comunidadHiddenField.value = comunidadField.value;
+            }
+
+            comunidadField.addEventListener('change', function() {
+                const comunidad = comunidadField.value;
+                comunidadHiddenField.value = comunidad;
+
+                if (comunidad) {
+                    dispositivoField.disabled = false;
+                    instalacionesField.disabled = false;
+
+                    // Dispositivos
+                    fetch('{% url "get_dispositivos" %}?comunidad=' + comunidad)
+                        .then(response => response.json())
+                        .then(data => {
+                            dispositivoField.innerHTML = '<option value="">Seleccione un dispositivo</option>';
+                            data.dispositivos.forEach(dispositivo => {
+                                const option = document.createElement('option');
+                                option.value = dispositivo.id;
+                                option.text = dispositivo.dispositivo;
+                                dispositivoField.add(option);
+                            });
+                        });
+
+                    // Instalaciones
+                    fetch('{% url "get_instalaciones" %}?comunidad=' + comunidad)
+                        .then(response => response.json())
+                        .then(data => {
+                            instalacionesField.innerHTML = '<option value="">Seleccione una instalación</option>';
+                            data.instalaciones.forEach(instalacion => {
+                                const option = document.createElement('option');
+                                option.value = instalacion.id;
+                                option.text = instalacion.nombre;
+                                instalacionesField.add(option);
+                            });
+                        });
+
+                    // Usuarios
+                    fetch('{% url "get_usuarios" %}?comunidad=' + comunidad)
+                        .then(response => response.json())
+                        .then(data => {
+                            userField.innerHTML = '<option value="">Seleccione un usuario</option>';
+                            data.usuarios.forEach(usuario => {
+                                const option = document.createElement('option');
+                                option.value = usuario.usuario_id;
+                                option.text = usuario.usuario__username;
+                                userField.add(option);
+                            });
+                        });
+
+
+
+                } else {
+                    dispositivoField.disabled = true;
+                    instalacionesField.disabled = true;
+                    dispositivoField.innerHTML = '<option value="">Seleccione un dispositivo</option>';
+                    instalacionesField.innerHTML = '<option value="">Seleccione una instalación</option>';
+                    horarioField.innerHTML = '<option value="">Seleccione un horario</option>';
+                }
+            });
+
+            {% if request.method == 'POST' %}
+                comunidadField.dispatchEvent(new Event('change'));
+            {% endif %}
+        }
+    });
+</script>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        let comunidadId;
+        const tipoUsuarioSelect = document.getElementById('{{ form_permisos_tipos_usuarios.tipo_usuario.auto_id }}');
+        const horarioSelect = document.getElementById('{{ form_permisos_tipos_usuarios.horario.auto_id }}');
+        const horarioSelectPin = document.getElementById('horario_pin_select');
+        const comunidadSelect = document.getElementById('comunidad_select');
+        const comunidadHiddenInput = document.getElementById('id_comunidad_hidden');
+
+        if (comunidadSelect) {
+            // Si existe el select de comunidad (la comunidad no está fija)
+            comunidadId = comunidadSelect.value;
+            comunidadHiddenInput.value = comunidadId;
+
+            comunidadSelect.addEventListener('change', function() {
+                comunidadId = comunidadSelect.value;
+                comunidadHiddenInput.value = comunidadId;
+                if (comunidadId) {
+                    tipoUsuarioSelect.disabled = false;
+                    horarioSelect.disabled = false;
+                    horarioSelectPin.disabled = false;
+
+                    updateTipoUsuarioAndHorarioOptions(comunidadId);
+                } else {
+                    tipoUsuarioSelect.disabled = true;
+                    horarioSelect.disabled = true;
+                    horarioSelectPin.disabled = true;
+
+                    tipoUsuarioSelect.innerHTML = '<option value="">Seleccione un tipo de usuario</option>';
+                    horarioSelect.innerHTML = '<option value="">Seleccione un horario</option>';
+                }
+            });
+
+            if (comunidadId) {
+                tipoUsuarioSelect.disabled = false;
+                horarioSelect.disabled = false;
+                horarioSelectPin.disabled = false;
+
+                updateTipoUsuarioAndHorarioOptions(comunidadId);
+            } else {
+                tipoUsuarioSelect.disabled = true;
+                horarioSelect.disabled = true;
+                horarioSelectPin.disabled = false;
+
+            }
+        } else {
+            // Si la comunidad está fija (la puerta ya existe)
+            comunidadId = "{{ object.dispositivo.comunidad.id }}";
+            if (comunidadId) {
+                tipoUsuarioSelect.disabled = false;
+                horarioSelect.disabled = false;
+                horarioSelectPin.disabled = false;
+
+                updateTipoUsuarioAndHorarioOptions(comunidadId);
+            } else {
+                tipoUsuarioSelect.disabled = true;
+                horarioSelect.disabled = true;
+                horarioSelectPin.disabled = true;
+
+            }
+        }
+
+        // Función para actualizar las opciones
+        function updateTipoUsuarioAndHorarioOptions(comunidadId) {
+            // Actualizar opciones de Tipo de Usuario
+            fetch("{% url 'get_tipos_usuario' %}?comunidad=" + comunidadId)
+                .then(response => response.json())
+                .then(data => {
+                    tipoUsuarioSelect.innerHTML = '<option value="">Seleccione un tipo de usuario</option>';
+                    data.tipos_usuario.forEach(function(tu) {
+                        const option = document.createElement('option');
+                        option.value = tu.id;
+                        option.text = tu.nombre;
+                        tipoUsuarioSelect.add(option);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error al obtener los tipos de usuario:', error);
+                });
+
+            // Actualizar opciones de Horario
+            fetch("{% url 'get_horarios' %}?comunidad=" + comunidadId)
+                .then(response => response.json())
+                .then(data => {
+                    horarioSelect.innerHTML = '<option value="">Seleccione un horario</option>';
+                    data.horarios.forEach(function(h) {
+                        const option = document.createElement('option');
+                        option.value = h.id;
+                        option.text = h.nombre;
+                        horarioSelect.add(option);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error al obtener los horarios:', error);
+                });
+
+                        // Actualizar opciones de Horario
+
+                // Horarios de Apertura PIN
+                fetch("{% url 'get_horarios_simple' %}?comunidad=" + comunidadId)
+                .then(r => r.json())
+                .then(data => {
+                    horarioSelectPin.innerHTML = '<option value="">Seleccione un horario</option>';
+                    data.horarios.forEach(h =>
+                    horarioSelectPin.add(new Option(h.nombre, h.id))
+                    );
+                })
+                .catch(console.error);
+                        }
+                    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Mostrar automáticamente el bloque "Puerta"
+        mostrarBloque('bloquePuerta');
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const numInput = document.getElementById('id_numpuerta');
+        numInput.addEventListener('input', function () {
+            if (parseInt(this.value) < 0) {
+                this.value = 0;
+            }
+        });
+    });
+</script>
+
+{% endblock %}

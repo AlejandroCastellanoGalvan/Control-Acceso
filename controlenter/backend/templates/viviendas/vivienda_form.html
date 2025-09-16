@@ -1,0 +1,162 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block title %}{% if object %}Editar Vivienda{% else %}Crear Vivienda{% endif %}{% endblock %}
+
+{% block content %}
+    <div class="container mt-5">
+        <a href="{% if request.GET.comunidad_id %}{% url 'comunidad_update' request.GET.comunidad_id %}{% else %}{% url 'vivienda_list' %}{% endif %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i> Volver
+        </a>
+<br><br>
+        
+        <h1 class="mb-4">{% if object %}Editar {{ object.vivienda }}{% else %}Crear Vivienda{% endif %}</h1>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="id_bloque">Bloque</label>
+                    {{ form.bloque|add_class:"form-control" }}
+                    {% if form.bloque.errors %}
+                        <div class="text-danger">{{ form.bloque.errors }}</div>
+                    {% endif %}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_vivienda">Vivienda</label>
+                    {{ form.vivienda|add_class:"form-control" }}
+                    {% if form.vivienda.errors %}
+                        <div class="text-danger">{{ form.vivienda.errors }}</div>
+                    {% endif %}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_descripcion">Descripción</label>
+                    {{ form.descripcion|add_class:"form-control" }}
+                    {% if form.descripcion.errors %}
+                        <div class="text-danger">{{ form.descripcion.errors }}</div>
+                    {% endif %}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_tipo">Tipo</label>
+                    {{ form.tipo|add_class:"form-control" }}
+                    {% if form.tipo.errors %}
+                        <div class="text-danger">{{ form.tipo.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            <br>
+            <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+        </form>
+        <br>
+
+        <!-- Mostrar los usuarios asociados a esta vivienda -->
+        {% if usuarios_vivienda %}
+            <h3>Usuarios Asociados a la vivienda {{ object.vivienda }}</h3>
+            <hr>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead>
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Email</th>
+                            <th>Nombre Completo</th>
+                            <th>Master</th>
+                            <th>Fecha de Asociación</th>
+                            <th>Acciones</th>
+
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for usuario_vivienda in usuarios_vivienda %}
+                        <tr>
+                            <td>{{ usuario_vivienda.usuario.username }}</td>
+                            <td>{{ usuario_vivienda.usuario.email }}</td>
+                            <td>{{ usuario_vivienda.usuario.get_full_name }}</td>
+                            <td>{{ usuario_vivienda.master|yesno:"Sí,No" }}</td>
+                            <td>{{ usuario_vivienda.fecha_creacion }}</td>
+                            <td>
+                                <a href="{% url 'llaves_usuario' usuario_vivienda.usuario.pk %}" class="btn btn-info btn-sm">
+                                    <i class="fa fa-key"></i> Ver llaves
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+        {% endif %}
+
+            {% if usuarios_disponibles %}
+            <hr>
+            <h4>Agregar Usuario a esta Vivienda</h4>
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-row align-items-end">
+                <!-- Select de Usuario -->
+                <div class="form-group col-md-6">
+                    <label for="id_usuario">Usuario</label>
+                    <select name="usuario" id="id_usuario" class="form-control">
+                    <option value="">-- Seleccionar Usuario --</option>
+                    {% for u in usuarios_disponibles %}
+                        <option value="{{ u.id }}">{{ u.username }} ({{ u.get_full_name }})</option>
+                    {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Checkbox Máster -->
+                <div class="form-group col-md-2">
+                    <div class="form-check mt-4">
+                    <input class="form-check-input" type="checkbox" value="true" id="id_master" name="master">
+                    <label class="form-check-label" for="id_master">
+                        Máster
+                    </label>
+                    </div>
+                </div>
+
+                <!-- Botón Agregar -->
+                <div class="form-group col-md-4">
+                    <button type="submit" name="add_usuario" class="btn btn-success">
+                    <i class="fa fa-plus"></i> Agregar
+                    </button>
+                </div>
+                </div>
+            </form>
+            {% endif %}
+
+            <br><br><br>
+    </div>
+
+    <!-- <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const comunidadSelect = document.querySelector('#id_comunidad');
+            const bloqueSelect = document.querySelector('#id_bloque');
+
+            // Desactivar el campo bloque inicialmente
+            bloqueSelect.disabled = true;
+
+            comunidadSelect.addEventListener('change', function() {
+                const comunidad = comunidadSelect.value;    
+
+                // Limpia los bloques
+                bloqueSelect.innerHTML = '<option value="">---------</option>';
+
+                if (comunidad) {
+                    bloqueSelect.disabled = false;
+
+                    fetch(`/backend/get_bloques/?comunidad=${comunidad}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            data.bloques.forEach(bloque => {
+                                const option = document.createElement('option');
+                                option.value = bloque.bloque;
+                                option.textContent = `${bloque.bloque}`;
+                                bloqueSelect.appendChild(option);
+                            });
+                        });
+                } else {
+                    bloqueSelect.disabled = true;
+                }
+            });
+        });
+    </script> -->
+{% endblock %}

@@ -1,0 +1,1316 @@
+{% extends "sidebar.html" %}
+{% load static %}
+{% load form_tags %}
+
+<style>
+.pagination-sm .page-link {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+}
+
+.pagination .page-item.active .page-link {
+    background-color: #007bff;
+    border-color: #007bff;
+}
+
+.pagination .page-item.disabled .page-link {
+    color: #6c757d;
+    pointer-events: none;
+    cursor: auto;
+    background-color: #fff;
+    border-color: #dee2e6;
+}
+
+#paginationControls {
+    border-top: 1px solid #dee2e6;
+    padding-top: 1rem;
+}
+
+#itemsPerPage {
+    display: inline-block;
+    width: auto;
+    min-width: 120px;
+}
+</style>
+
+{% block title %}{% if object %}Editar Usuario{% else %}Crear Usuario{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+
+{% if object %}
+            <!-- Botones para mostrar/ocultar los bloques -->
+             
+            <div class="d-flex justify-content-start mb-3">
+                <button style="margin-right: 20px;" class="btn btn-secondary mr-2" onclick="mostrarBloque('bloqueUsuario')">
+                    <i class="fa fa-key"></i> Usuario
+                </button>
+                <button style="margin-right: 20px;" class="btn btn-primary mr-2" onclick="mostrarBloque('bloqueApertura')">
+                    <i class="fa fa-key"></i> Apertura PIN y Horarios
+                </button>
+                <button style="margin-right: 20px;" class="btn btn-success mr-2" onclick="mostrarBloque('bloqueLlaves')">
+                    <i class="fa fa-lock"></i> Llaves Asociadas
+                </button>
+                <button style="margin-right: 20px;" class="btn btn-warning mr-2" onclick="mostrarBloque('bloqueComunidades')">
+                    <i class="fa fa-users"></i> Comunidades
+                </button>
+                <button style="margin-right: 20px;" class="btn btn-info" onclick="mostrarBloque('bloqueViviendas')">
+                    <i class="fa fa-home"></i> Viviendas
+                </button>
+                <button style="margin-right: 20px;" class="btn btn-dark" onclick="mostrarBloque('bloquePuertas')">
+                    <i class="fa fa-door-open"></i> Puertas que Abre
+                </button>
+                <a href="{% url 'user_list' %}?{{ request.GET.urlencode }}" class="btn btn-secondary mb-3">
+                    <i class="fa fa-arrow-left"></i> Volver
+                </a>
+
+        
+            </div>
+
+             <!-- Bloque Apertura PIN y Horarios -->
+    <div id="bloqueApertura" style="display:none;">
+        <div class="mt-5">
+            <h2>Añadir Apertura PIN y Horarios en el usuario: {{ object.get_full_name|default:object.username }}</h2>
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="{{ form_apertura_pin.puerta.id_for_label }}">Puerta</label>
+                    {{ form_apertura_pin.puerta|add_class:"form-control" }}
+                </div>
+                <div class="form-group">
+                    <label for="{{ form_apertura_pin.horario.id_for_label }}">Horario</label>
+                    {{ form_apertura_pin.horario|add_class:"form-control" }}
+                </div>
+                <div class="form-group">
+                    <label for="{{ form_apertura_pin.pin.id_for_label }}">PIN</label>
+                    {{ form_apertura_pin.pin|add_class:"form-control" }}
+                    <small class="text-danger" id="pin_error" style="display:none;">Este PIN ya está registrado para la misma puerta y horario.</small>
+                </div>
+                <br>
+                <button id="submitBtn" type="submit" name="add_apertura_pin" class="btn btn-primary">Añadir</button>
+            </form>
+        </div>
+        <div class="mt-5">
+            <h2>Aperturas PIN y Horarios Existentes</h2>
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>PUERTA</th>
+                        <th>HORARIO</th>
+                        <th>PIN</th>
+                        <th>ACCIONES</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for apertura in aperturas_pin %}
+                    <tr>
+                        <td>{{ apertura.puerta }}</td>
+                        <td>{{ apertura.horario }}</td>
+                        <td>{{ apertura.pin }}</td>
+                        <td>
+                            <form method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="remove_apertura_pin" value="{{ apertura.pk }}">
+                                <button type="submit" class="btn btn-danger btn-sm">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">No hay aperturas PIN y horarios configurados para este usuario.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+    <!-- Bloque Llaves Asociadas -->
+<!-- Bloque Llaves Asociadas -->
+<div id="bloqueLlaves" style="display:none;">
+    <h4>Llaves Asociadas al usuario: {{ object.get_full_name|default:object.username }}</h4>
+    <hr>
+    
+    <!-- Campo de búsqueda -->
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <div class="input-group">
+                <input type="text" 
+                       id="searchLlaves" 
+                       class="form-control" 
+                       placeholder="Buscar por llave, descripción, código, código hex o hex invertido...">
+
+            </div>
+        </div>
+        <div class="col-md-6">
+            <p style="font-size: 16px;">
+                <strong>Total de llaves:</strong> 
+                <span id="totalLlaves">{{ llaves_usuario|length }}</span> | 
+                <strong>Mostrando:</strong> 
+                <span id="llavesVisibles">{{ llaves_usuario|length }}</span>
+            </p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover" id="tableLlaves">
+            <thead>
+                <tr>
+                    <th>Llave</th>
+                    <th>Descripción</th>
+                    <th>Código</th>
+                    <th>Código Hex</th>
+                    <th>Hex Invertido</th>
+                    <th>Fecha de Creación</th>
+                    <th>Fecha de Baja</th>
+                    <th>Activa</th>
+                    <th>Rota</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="tableLlavesBody">
+                {% for llave in llaves_usuario %}
+                <tr class="llave-row" 
+                    data-llave="{{ llave.llave|lower }}"
+                    data-descripcion="{{ llave.descripcion|lower }}"
+                    data-codigo="{{ llave.codigo }}"
+                    data-codigo-hex="{{ llave.codigo_hex|upper }}"
+                    data-codigo-hex-invertido="{{ llave.codigo_hex_invertido|upper }}">
+                    <td>{{ llave.llave }}</td>
+                    <td>{{ llave.descripcion }}</td>
+                    <td>{{ llave.codigo|default_if_none:'' }}</td>
+                    <td>{{ llave.codigo_hex|default_if_none:'' }}</td>
+                    <td>{{ llave.codigo_hex_invertido|default_if_none:'' }}</td>
+                    <td>{{ llave.fecha_creacion|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        {% if llave.fecha_baja %}
+                            {{ llave.fecha_baja|date:"d/m/Y H:i" }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if llave.activo %}
+                            <span style="color: green;">✔️</span>
+                        {% else %}
+                            <span style="color: red;">❌</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if llave.rota %}
+                            <span style="color: green;">✔️</span>
+                        {% else %}
+                            <span style="color: red;">❌</span>
+                        {% endif %}
+                    </td>
+
+                    <td class="d-flex align-items-center">
+                        <a href="{% url 'llaves_update' llave.pk %}"
+                            class="btn btn-warning btn-sm mr-2"
+                            title="Editar Llave">
+                            <i class="fa fa-edit"></i>
+                        </a>
+
+                        {% if can_create_delete_update %}
+                        <form method="post"
+                                action="{% url 'llaves_delete' llave.pk %}?from=user_update&user_id={{ object.pk }}"
+                                style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <i class="fa fa-trash"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr id="noLlavesRow">
+                    <td colspan="8">No hay llaves asociadas a este usuario.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Mensaje cuando no hay resultados de búsqueda -->
+    <div id="noResultsMessage" style="display: none;" class="alert alert-info">
+        <i class="fa fa-info-circle"></i> No se encontraron llaves que coincidan con la búsqueda.
+    </div>
+
+    <!-- Controles de Paginación (mantener como estaba) -->
+    <div id="paginationControls" class="d-flex justify-content-between align-items-center mt-3" style="display: none !important;">
+        <div>
+            <span id="paginationInfo">Mostrando 1-10 de 0 registros</span>
+        </div>
+        <nav aria-label="Paginación de llaves">
+            <ul class="pagination pagination-sm mb-0" id="paginationList">
+                <!-- Los botones de paginación se generarán dinámicamente -->
+            </ul>
+        </nav>
+        <div>
+            <select id="itemsPerPage" class="form-control form-control-sm" style="width: auto;">
+                <option value="10">10 por página</option>
+                <option value="25">25 por página</option>
+                <option value="50">50 por página</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+
+    <!-- Bloque Comunidades -->
+    <div id="bloqueComunidades" style="display:none;">
+        <h3>Comunidades en las que está el usuario: {{ object.get_full_name|default:object.username }}</h3>
+        <hr>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Comunidad</th>
+                        <th>Fecha de Creación</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in comunidades_usuario %}
+                    <tr>
+                        <td>{{ item.comunidad }}</td>
+                        <td>{{ item.fecha_creacion }}</td>
+                        <td>
+                            <a href="{% url 'comunidadusuariov_delete' pk=item.pk user_id=object.id %}" class="btn btn-danger btn-sm">
+                                <i class="fa fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Comunidades en las que no está el usuario -->
+        <h3>Agregar a Comunidad</h3>
+        <hr>
+        <form method="post" id="formAgregarComunidad">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="comunidad_nombre">Selecciona Comunidad</label>
+                <select id="comunidad_nombre" name="comunidad_nombre" class="form-control">
+                    {% for comunidad in comunidades_no_usuario %}
+                    <option value="{{ comunidad.comunidad }}">{{ comunidad.comunidad }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- Mensaje de advertencia para usuarios con llaves -->
+            <div id="llavesWarning" class="alert alert-danger mt-2" style="display: none;">
+                Este usuario no puede asociarse a más de una comunidad porque tiene llaves asociadas.
+            </div>
+            
+            <br>
+            <button type="submit" name="add_to_comunidad" id="btnAgregarComunidad" class="btn btn-success">Agregar a Comunidad</button>
+        </form>
+    </div>
+
+
+
+        <br><br>
+    <!-- Bloque Viviendas -->
+    <div id="bloqueViviendas" style="display:none;">
+        <h3>Viviendas en las que está el usuario: {{ object.get_full_name|default:object.username }}</h3>
+        <hr>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Vivienda</th>
+                        <th>Es master</th>
+                        <th>Fecha de Creación</th>
+                        {% if can_create_delete_update %}
+                        <th>Acciones</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in viviendas_usuario %}
+                    <tr>
+                        <td>{{ item.vivienda }}</td>
+                        <td>{{ item.master|yesno:"Sí,No" }}</td>
+                        <td>{{ item.fecha_creacion }}</td>
+                        {% if can_create_delete_update %}
+                        <td>
+                            <form method="post" action="{% url 'user_update' user.pk %}" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="delete_vivienda_usuario_id" value="{{ item.pk }}">
+                                <button type="submit" name="delete_vivienda_usuario" class="btn btn-danger btn-sm">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Agregar Vivienda al Usuario -->
+        <h3>Agregar Vivienda al Usuario</h3>
+        <hr>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="add_to_vivienda" value="true">
+            <div class="form-group">
+                <label for="vivienda_nombre">Selecciona Vivienda</label>
+                <select id="vivienda_nombre" name="vivienda_nombre" class="form-control">
+                    <option value="">Seleccione una vivienda</option>
+                    {% for vivienda in viviendas_no_usuario %}
+                        <option value="{{ vivienda.pk }}">{{ vivienda.vivienda }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <div class="form-check">
+                    <input type="checkbox" id="vivienda_master" name="vivienda_master" class="form-check-input">
+                    <label for="vivienda_master" class="form-check-label">Es Master</label>
+                </div>
+            </div>
+            <br>
+            <button type="submit" class="btn btn-success">Agregar Vivienda</button>
+        </form>
+        <br>
+    </div>
+
+        <!-- Bloque Puertas que Abre -->
+        <div id="bloquePuertas" style="display:none;">
+        <h3>Puertas que puede abrir: {{ object.get_full_name|default:object.username }}</h3>
+        <hr>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+            <thead>
+                <tr>
+                <th>Llave</th>
+                <th>Puerta</th>
+                <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in user_llaves_y_puertas %}
+                {% with llave=item.llave puertas=item.puertas %}
+                    {% for puerta in puertas %}
+                    <tr>
+                    <td>{{ llave.llave }}</td>
+                    <td>{{ puerta.puerta}}</td>
+                    <td>
+                        {% if puerta.permitir_link %}
+                        <a href="{% url 'link_apertura' puerta.id %}" class="btn btn-outline-primary btn-sm">
+                        Crear Link
+                        </a>
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    </tr>
+                    {% endfor %}
+                {% endwith %}
+                {% empty %}
+                <tr><td colspan="4" class="text-center">No hay puertas asociadas a este usuario.</td></tr>
+                {% endfor %}
+            </tbody>
+            </table>
+        </div>
+        </div>
+
+    {% endif %}
+    
+
+    <div id="bloqueUsuario" style="{% if object %}display: none;{% else %}display: block;{% endif %}">
+
+    <div class="container-fluid">
+        <h1 class="mb-4">{% if object %}Editar Usuario{% else %}Crear Usuario{% endif %}</h1>
+        {% if not object %}
+
+        <a href="{% url 'user_list' %}?{{ request.GET.urlencode }}" class="btn btn-secondary mb-3">
+            <i class="fa fa-arrow-left"></i> Volver
+        </a>
+
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-row">
+
+            {% if can_create_delete_update %}
+
+            <div class="form-row mb-4">
+                <div class="form-group col-md-12">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="multiComunidadGlobal" name="multi_comunidad_global">
+                        <label class="form-check-label" for="multiComunidadGlobal">
+                            <strong>¿Este usuario pertenece a varias comunidades?</strong>
+                        </label>
+                        <small class="form-text text-muted">
+                            Si marcas esta opción, el prefijo del username será "00"
+                        </small>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+                <h3>Asignar a Comunidad</h3>
+                <div class="form-group col-md-6">
+                <label for="{{ comunidad_form.comunidad.id_for_label }}">
+                    {{ comunidad_form.comunidad.label }}
+                </label>
+                {{ comunidad_form.comunidad|add_class:"form-control" }}
+                {% if object %}
+                        <input type="hidden" name="comunidad" value="{{ comunidad_form.comunidad.value }}">
+                {% endif %}
+                </div>
+
+
+                <br>
+                <div class="form-group col-md-6">
+                    <label for="id_username">Username</label>
+                    <div class="input-group">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text" id="username_prefix"></span>
+                        </div>
+                        <input type="text" id="username_suffix" class="form-control" aria-describedby="username_prefix">
+                        <input type="hidden" name="username" id="id_username" value="{{ form.username.value }}">
+                    </div>
+                    <small class="form-text text-muted" id="username_help">
+                        El prefijo se genera automáticamente según la comunidad seleccionada
+                    </small>
+                </div>
+                
+                <div class="form-group col-md-6">
+                    <label for="id_password">Password</label>
+                    {{ form.password|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_email">Email</label>
+                    {{ form.email|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_first_name">Nombre</label>
+                    {{ form.first_name|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_last_name">Apellido</label>
+                    {{ form.last_name|add_class:"form-control" }}
+                </div>
+
+                {% if form.errors %}
+                <div class="alert alert-danger">
+                    {{ form.errors }}
+                </div>
+            {% endif %}
+            {% if profile_form.errors %}
+                <div class="alert alert-danger">
+                    {{ profile_form.errors }}
+                </div>
+            {% endif %}
+            {% if comunidad_form.errors %}
+                <div class="alert alert-danger">
+                    {{ comunidad_form.errors }}
+                </div>
+            {% endif %}
+
+
+            <!-- Campos del formulario de perfil -->
+            <h3>Perfil del Usuario</h3>
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="{{ profile_form.nivel_usuario.id_for_label }}">{{ profile_form.nivel_usuario.label }}</label>
+                    {{ profile_form.nivel_usuario|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="{{ profile_form.tipo_usuario.id_for_label }}">{{ profile_form.tipo_usuario.label }}</label>
+                    {{ profile_form.tipo_usuario|add_class:"form-control" }}
+                    <!-- Contenedor para el mensaje de error -->
+                    <span id="tipoUsuarioError" class="text-danger" style="display:none; font-size: small;">
+                        Este campo es obligatorio.
+                    </span>
+                </div>
+                <div class="form-group col-md-6">
+                    <div class="form-check">
+                        {{ profile_form.avisos|add_class:"form-check-input" }}
+                        <label class="form-check-label" for="{{ profile_form.avisos.id_for_label }}">
+                            {{ profile_form.avisos.label }}
+                        </label>
+                    </div>
+                </div>
+
+            </div>
+
+
+            </div>
+
+            <br>
+            <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+
+            {% if show_copy_button %}
+            <a href="{% url 'user_copy' object.pk %}" class="btn btn-secondary">
+                Copiar a otra Comunidad
+            </a>
+
+            <a href="{% url 'user_move' object.pk %}" class="btn btn-warning">
+            <i class="fa fa-exchange-alt"></i> Trasladar a otra Comunidad
+            </a>
+            {% endif %}
+
+
+
+
+        </form>
+        <br>
+
+
+
+</div>
+
+
+<script>
+  // 1) Mostrar / ocultar bloques y actualizar el hash en la URL
+  function mostrarBloque(bloqueId) {
+    const bloques = [
+      'bloqueApertura',
+      'bloqueLlaves',
+      'bloqueComunidades',
+      'bloqueViviendas',
+      'bloqueUsuario',
+      'bloquePuertas'
+    ];
+
+    // Ocultar todos
+    bloques.forEach(function(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+
+    // Mostrar sólo el solicitado
+    const seleccionado = document.getElementById(bloqueId);
+    if (seleccionado) seleccionado.style.display = 'block';
+
+    // Guardar en el hash de la URL (sin recargar)
+    window.location.hash = '#' + bloqueId;
+  }
+
+  // 2) Al cargar la página, revisamos el hash y mostramos ese bloque si existe
+  document.addEventListener('DOMContentLoaded', function() {
+    const hash = window.location.hash; // p.ej. "#bloqueViviendas"
+    if (hash) {
+      const bloqueId = hash.substring(1); // quita el '#'
+      // Si existe un elemento con ese ID, lo mostramos
+      if (document.getElementById(bloqueId)) {
+        mostrarBloque(bloqueId);
+        return;
+      }
+    }
+
+    // 3) Si no hay hash o no coincide, mostramos el bloque por defecto
+    //    (igual que tenías: si `object` existe, mostrar bloqueUsuario)
+    {% if object %}
+      mostrarBloque('bloqueUsuario');
+    {% endif %}
+  });
+</script>
+
+<!-- Script para manejar la validación del PIN -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const pinField = document.getElementById('{{ form_apertura_pin.pin.auto_id }}');
+        const puertaField = document.getElementById('{{ form_apertura_pin.puerta.auto_id }}');
+        const horarioField = document.getElementById('{{ form_apertura_pin.horario.auto_id }}');
+        const submitBtn = document.querySelector('button[name="add_apertura_pin"]');
+        const errorMsg = document.getElementById('pin_error');
+        const userId = "{{ user.id }}";
+
+        // Deshabilitar el botón de enviar al cargar la página por primera vez
+        if (submitBtn) {
+            submitBtn.disabled = true;
+        }
+
+        function validatePin() {
+            const puerta = puertaField.value;
+            const horario = horarioField.value;
+
+            if (puerta && horario) {
+                const url = "{% url 'check_user_pin_exists' %}?puerta=" + puerta + "&horario=" + horario + "&user_id=" + userId;
+
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.exists) {
+                            errorMsg.style.display = 'block';
+                            errorMsg.textContent = 'Ya existe un PIN asignado para este usuario, puerta y horario.';
+                            pinField.disabled = true;
+                            submitBtn.disabled = true;
+                        } else {
+                            errorMsg.style.display = 'none';
+                            pinField.disabled = false;
+                            submitBtn.disabled = false;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error al verificar el PIN:', error);
+                        errorMsg.textContent = `Error al verificar el PIN. Intente nuevamente. Detalles: ${error.message}`;
+                        errorMsg.style.display = 'block';
+                        pinField.disabled = true;
+                        submitBtn.disabled = true;
+                    });
+            } else {
+                errorMsg.style.display = 'none';
+                pinField.disabled = true;
+                submitBtn.disabled = true;
+            }
+        }
+
+        puertaField.addEventListener('change', validatePin);
+        horarioField.addEventListener('change', validatePin);
+
+        validatePin();
+    });
+</script>
+
+<!-- Script para manejar la carga de tipos de usuario basados en la comunidad y seleccionar el tipo_usuario_defecto -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const comunidadField = document.getElementById('id_comunidad');
+        const tipoUsuarioField = document.getElementById('id_tipo_usuario');
+
+        function loadTiposUsuario(comunidad, tipoUsuarioSeleccionado = null) {
+            if (comunidad) {
+                tipoUsuarioField.disabled = false;
+
+                // Primero, obtenemos el tipo de usuario por defecto de la comunidad
+                fetch('{% url "get_tipos_usuario" %}?comunidad=' + comunidad)
+                    .then(response => response.json())
+                    .then(data => {
+                        // Limpiamos el campo de selección
+                        tipoUsuarioField.innerHTML = '<option value="">Seleccione un tipo de usuario</option>';
+
+                        // Añadimos los tipos de usuario de la comunidad
+                        data.tipos_usuario.forEach(tipo => {
+                            const option = document.createElement('option');
+                            option.value = tipo.id;
+                            option.text = tipo.nombre;
+
+                            // Fijamos el tipo_usuario_defecto o el tipo_usuario seleccionado
+                            if (parseInt(tipo.id) === parseInt(tipoUsuarioSeleccionado)) {
+                                option.selected = true;
+                            }
+
+                            tipoUsuarioField.add(option);
+                        });
+
+                        // Si no se ha seleccionado uno manualmente, marcamos el tipo_usuario_defecto
+                        if (!tipoUsuarioSeleccionado) {
+                            fetch('{% url "get_tipo_usuario_defecto" %}?comunidad=' + comunidad)
+                                .then(response => response.json())
+                                .then(data => {
+                                    if (data.tipo_usuario_defecto) {
+                                        tipoUsuarioField.value = data.tipo_usuario_defecto;
+                                    }
+                                });
+                        }
+                    });
+            } else {
+                tipoUsuarioField.disabled = true;
+                tipoUsuarioField.innerHTML = '<option value="">Seleccione un tipo de usuario</option>';
+            }
+        }
+
+        if (comunidadField && tipoUsuarioField) {
+            tipoUsuarioField.disabled = !comunidadField.value;
+
+            comunidadField.addEventListener('change', function() {
+                const comunidad = comunidadField.value;
+                loadTiposUsuario(comunidad);
+            });
+
+            // Cargar tipos de usuario al abrir la página si ya hay una comunidad seleccionada
+            if (comunidadField.value) {
+                const tipoUsuarioSeleccionado = "{{ profile_form.instance.tipo_usuario.id }}";
+                loadTiposUsuario(comunidadField.value, tipoUsuarioSeleccionado);
+            }
+        }
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Verificar si estamos en la vista de edición comprobando si 'object' existe en el contexto
+        const comunidadField = document.getElementById("{{ comunidad_form.comunidad.id_for_label }}");
+
+        // Si estamos en la vista de edición (es decir, si 'object' existe), deshabilitar el campo de comunidad
+        {% if object %}
+            if (comunidadField) {
+                comunidadField.disabled = true;
+            }
+        {% endif %}
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const tipoUsuarioField = document.getElementById("{{ profile_form.tipo_usuario.id_for_label }}");
+        const tipoUsuarioError = document.getElementById("tipoUsuarioError");
+
+        // Verificar el campo al cargar la página
+        function validateTipoUsuario() {
+            if (!tipoUsuarioField.value.trim()) {
+                tipoUsuarioError.style.display = "block";
+            } else {
+                tipoUsuarioError.style.display = "none";
+            }
+        }
+
+        // Ejecutar la validación al cargar la página
+        validateTipoUsuario();
+
+        // Validar al cambiar el valor del campo
+        tipoUsuarioField.addEventListener('input', validateTipoUsuario);
+
+        // Validar antes de enviar el formulario
+        document.querySelector('form').addEventListener('submit', function(event) {
+            if (!tipoUsuarioField.value.trim()) {
+                tipoUsuarioError.style.display = "block";
+                event.preventDefault(); // Evitar el envío del formulario si el campo está vacío
+            }
+        });
+    });
+</script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Elementos del DOM
+    const formAgregarComunidad = document.getElementById('formAgregarComunidad');
+    const btnAgregarComunidad = document.getElementById('btnAgregarComunidad');
+    const llavesWarning = document.getElementById('llavesWarning');
+    
+    // ID del usuario actual (obtenido de la URL o del contexto)
+    const usuarioId = '{{ object.id }}';
+    
+    // Función para verificar si el usuario tiene llaves y a cuántas comunidades pertenece
+    function verificarLlavesYComunidades() {
+        fetch(`/backend/verificar_llaves_usuario/${usuarioId}/`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const tieneLlaves = data.llaves_count > 0;
+                    const comunidadesCount = data.comunidades_count;
+                    
+                    // Si el usuario ya tiene llaves y pertenece a al menos una comunidad,
+                    // no permitir añadirlo a más comunidades
+                    if (tieneLlaves && comunidadesCount >= 1) {
+                        btnAgregarComunidad.disabled = true;
+                        llavesWarning.style.display = 'block';
+                    } else {
+                        btnAgregarComunidad.disabled = false;
+                        llavesWarning.style.display = 'none';
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error al verificar llaves y comunidades:', error);
+            });
+    }
+    
+    // Verificar al cargar la página
+    verificarLlavesYComunidades();
+    
+    // También podríamos verificar antes de enviar el formulario
+    formAgregarComunidad.addEventListener('submit', function(event) {
+        // Verificar nuevamente antes de enviar
+        fetch(`/backend/verificar_llaves_usuario/${usuarioId}/`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const tieneLlaves = data.llaves_count > 0;
+                    const comunidadesCount = data.comunidades_count;
+                    
+                    if (tieneLlaves && comunidadesCount >= 1) {
+                        event.preventDefault(); // Prevenir el envío del formulario
+                        btnAgregarComunidad.disabled = true;
+                        llavesWarning.style.display = 'block';
+                        
+                        // Scroll al mensaje de advertencia
+                        llavesWarning.scrollIntoView({ behavior: 'smooth' });
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error al verificar llaves y comunidades:', error);
+                event.preventDefault(); // Prevenir el envío en caso de error
+            });
+    });
+});
+</script>
+
+{% if not object %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // 🎯 ELEMENTOS DEL DOM
+    const comunidadSelect = document.getElementById('id_comunidad');
+    const usernameSuffix = document.getElementById('username_suffix');
+    const usernameHidden = document.getElementById('id_username');
+    const usernamePrefix = document.getElementById('username_prefix');
+    const multiComunidadCheckbox = document.getElementById('multiComunidadGlobal');
+    const usernameHelp = document.getElementById('username_help');
+
+    /**
+     * 🔧 Formatea el ID de comunidad con padding
+     * @param {string|number} comunidadId - ID de la comunidad
+     * @returns {string} ID formateado
+     */
+    function formatComunidadId(comunidadId) {
+        if (!comunidadId) return '';
+        
+        const idNum = parseInt(comunidadId);
+        if (idNum < 100) {
+            return idNum.toString().padStart(2, '0'); // 01, 02, 10, 99
+        } else {
+            return idNum.toString(); // 100, 200, 1500
+        }
+    }
+
+    /**
+     * 🎯 Obtiene el prefijo según el estado del checkbox y comunidad
+     * @returns {string} Prefijo a usar
+     */
+    function getPrefix() {
+        // Si está marcado el checkbox de múltiples comunidades, usar "00"
+        if (multiComunidadCheckbox.checked) {
+            return '00';
+        }
+        // Si no, usar el ID de la comunidad seleccionada
+        return comunidadSelect.value ? formatComunidadId(comunidadSelect.value) : '';
+    }
+
+    /**
+     * 🔄 Actualiza el username completo combinando prefijo + sufijo
+     */
+    function updateUsername() {
+        const prefix = usernamePrefix.textContent;
+        const fullUsername = prefix + usernameSuffix.value;
+        usernameHidden.value = fullUsername;
+        console.log('Username actualizado:', fullUsername);
+    }
+
+    /**
+     * 🏷️ Actualiza el prefijo y el texto de ayuda
+     */
+    function updatePrefixAndHelp() {
+        const prefix = getPrefix();
+        usernamePrefix.textContent = prefix;
+        
+        // Actualizar texto de ayuda
+        if (multiComunidadCheckbox.checked) {
+            usernameHelp.textContent = 'Prefijo fijo "00" para usuarios de múltiples comunidades';
+            usernameHelp.className = 'form-text text-info';
+        } else {
+            usernameHelp.textContent = 'El prefijo se genera automáticamente según la comunidad seleccionada';
+            usernameHelp.className = 'form-text text-muted';
+        }
+        
+        console.log('Prefijo actualizado:', prefix);
+        updateUsername();
+    }
+
+    // 📡 EVENT LISTENERS
+    comunidadSelect.addEventListener('change', updatePrefixAndHelp);
+    usernameSuffix.addEventListener('input', updateUsername);
+    multiComunidadCheckbox.addEventListener('change', function() {
+        console.log('Checkbox múltiples comunidades:', this.checked);
+        updatePrefixAndHelp();
+        
+        // Opcional: Deshabilitar select de comunidad si es multi-comunidad
+        if (this.checked) {
+            comunidadSelect.style.opacity = '1';
+        } else {
+            comunidadSelect.disabled = false;
+            comunidadSelect.style.opacity = '1';
+        }
+    });
+
+    // 🚀 INICIALIZACIÓN
+    if (comunidadSelect.value || multiComunidadCheckbox.checked) {
+        updatePrefixAndHelp();
+    }
+});
+</script>
+
+{% else %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // 🎯 ELEMENTOS DEL DOM
+    const usernameHidden = document.getElementById('id_username');
+    const usernamePrefix = document.getElementById('username_prefix');
+    const usernameSuffix = document.getElementById('username_suffix');
+    const multiComunidadCheckbox = document.getElementById('multiComunidadGlobal');
+    const usernameHelp = document.getElementById('username_help');
+
+    /**
+     * 🔧 Extrae el prefijo dinámicamente del username
+     * @param {string} username - Username completo
+     * @returns {string} Prefijo extraído
+     */
+    function extractPrefix(username) {
+        if (!username) return '';
+        
+        const match = username.match(/^(\d+)/);
+        if (match) {
+            const idNum = parseInt(match[1]);
+            if (idNum < 100) {
+                return idNum.toString().padStart(2, '0');
+            } else {
+                return idNum.toString();
+            }
+        }
+        return '';
+    }
+
+    /**
+     * 🔪 Extrae el sufijo removiendo el prefijo
+     * @param {string} username - Username completo
+     * @param {string} prefix - Prefijo a remover
+     * @returns {string} Sufijo extraído
+     */
+    function extractSuffix(username, prefix) {
+        if (!username || !prefix) return username || '';
+        return username.startsWith(prefix) ? username.slice(prefix.length) : username;
+    }
+
+    /**
+     * 🔄 Actualiza el username completo
+     */
+    function updateUsername() {
+        const newUsername = usernamePrefix.textContent + usernameSuffix.value;
+        usernameHidden.value = newUsername;
+        console.log('Username actualizado:', newUsername);
+    }
+
+    // 🚀 INICIALIZACIÓN
+    const currentUsername = usernameHidden.value || '';
+    const extractedPrefix = extractPrefix(currentUsername);
+    const extractedSuffix = extractSuffix(currentUsername, extractedPrefix);
+    
+    console.log('Inicializando modo edición:');
+    console.log('  Username completo:', currentUsername);
+    console.log('  Prefijo extraído:', extractedPrefix);
+    console.log('  Sufijo extraído:', extractedSuffix);
+    
+    // Detectar si es usuario multi-comunidad (prefijo "00")
+    const isMultiComunidad = extractedPrefix === '00';
+    multiComunidadCheckbox.checked = isMultiComunidad;
+    
+    usernamePrefix.textContent = extractedPrefix;
+    usernameSuffix.value = extractedSuffix;
+    
+    // Actualizar texto de ayuda inicial
+    if (isMultiComunidad) {
+        usernameHelp.textContent = 'Usuario de múltiples comunidades (prefijo "00")';
+        usernameHelp.className = 'form-text text-info';
+    }
+
+    // 📡 EVENT LISTENERS
+    usernameSuffix.addEventListener('input', updateUsername);
+    
+    multiComunidadCheckbox.addEventListener('change', function() {
+        console.log('Checkbox múltiples comunidades (edición):', this.checked);
+        
+        if (this.checked) {
+            usernamePrefix.textContent = '00';
+            usernameHelp.textContent = 'Prefijo fijo "00" para usuarios de múltiples comunidades';
+            usernameHelp.className = 'form-text text-info';
+        } else {
+            // En modo edición, mantener el prefijo original si no es multi-comunidad
+            const originalPrefix = extractPrefix(currentUsername);
+            usernamePrefix.textContent = originalPrefix !== '00' ? originalPrefix : '';
+            usernameHelp.textContent = 'El prefijo se mantiene según la configuración original';
+            usernameHelp.className = 'form-text text-muted';
+        }
+        
+        updateUsername();
+    });
+});
+</script>
+{% endif %}
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tableLlaves = document.getElementById('tableLlaves');
+    const paginationControls = document.getElementById('paginationControls');
+    const paginationInfo = document.getElementById('paginationInfo');
+    const paginationList = document.getElementById('paginationList');
+    const itemsPerPageSelect = document.getElementById('itemsPerPage');
+    const noLlavesRow = document.getElementById('noLlavesRow');
+    
+    let currentPage = 1;
+    let itemsPerPage = 10;
+    let allRows = [];
+    
+    // Inicializar la paginación
+    function initPagination() {
+        // Obtener todas las filas de datos (excluyendo la fila de "no hay llaves")
+        allRows = Array.from(document.querySelectorAll('.llave-row'));
+        
+        if (allRows.length > itemsPerPage) {
+            paginationControls.style.display = 'flex';
+            updatePagination();
+        } else {
+            paginationControls.style.display = 'none';
+        }
+    }
+    
+    // Actualizar la paginación
+    function updatePagination() {
+        const totalItems = allRows.length;
+        const totalPages = Math.ceil(totalItems / itemsPerPage);
+        
+        // Ocultar todas las filas
+        allRows.forEach(row => row.style.display = 'none');
+        
+        // Mostrar filas de la página actual
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
+        
+        for (let i = startIndex; i < endIndex; i++) {
+            if (allRows[i]) {
+                allRows[i].style.display = '';
+            }
+        }
+        
+        // Actualizar información de paginación
+        paginationInfo.textContent = `Mostrando ${startIndex + 1}-${endIndex} de ${totalItems} registros`;
+        
+        // Generar botones de paginación
+        generatePaginationButtons(totalPages);
+    }
+    
+    // Generar botones de paginación
+    function generatePaginationButtons(totalPages) {
+        paginationList.innerHTML = '';
+        
+        // Botón Anterior
+        const prevButton = createPaginationButton('Anterior', currentPage > 1, () => {
+            if (currentPage > 1) {
+                currentPage--;
+                updatePagination();
+            }
+        });
+        paginationList.appendChild(prevButton);
+        
+        // Botones de páginas
+        const startPage = Math.max(1, currentPage - 2);
+        const endPage = Math.min(totalPages, currentPage + 2);
+        
+        if (startPage > 1) {
+            paginationList.appendChild(createPaginationButton('1', true, () => {
+                currentPage = 1;
+                updatePagination();
+            }));
+            
+            if (startPage > 2) {
+                paginationList.appendChild(createPaginationButton('...', false));
+            }
+        }
+        
+        for (let i = startPage; i <= endPage; i++) {
+            const isActive = i === currentPage;
+            paginationList.appendChild(createPaginationButton(i.toString(), true, () => {
+                currentPage = i;
+                updatePagination();
+            }, isActive));
+        }
+        
+        if (endPage < totalPages) {
+            if (endPage < totalPages - 1) {
+                paginationList.appendChild(createPaginationButton('...', false));
+            }
+            
+            paginationList.appendChild(createPaginationButton(totalPages.toString(), true, () => {
+                currentPage = totalPages;
+                updatePagination();
+            }));
+        }
+        
+        // Botón Siguiente
+        const nextButton = createPaginationButton('Siguiente', currentPage < totalPages, () => {
+            if (currentPage < totalPages) {
+                currentPage++;
+                updatePagination();
+            }
+        });
+        paginationList.appendChild(nextButton);
+    }
+    
+    // Crear botón de paginación
+    function createPaginationButton(text, enabled, onClick = null, isActive = false) {
+        const li = document.createElement('li');
+        li.className = `page-item ${!enabled ? 'disabled' : ''} ${isActive ? 'active' : ''}`;
+        
+        const a = document.createElement('a');
+        a.className = 'page-link';
+        a.href = '#';
+        a.textContent = text;
+        
+        if (enabled && onClick) {
+            a.addEventListener('click', (e) => {
+                e.preventDefault();
+                onClick();
+            });
+        }
+        
+        li.appendChild(a);
+        return li;
+    }
+    
+    // Manejar cambio en elementos por página
+    itemsPerPageSelect.addEventListener('change', function() {
+        itemsPerPage = parseInt(this.value);
+        currentPage = 1;
+        updatePagination();
+    });
+    
+    // Inicializar cuando se muestre el bloque
+    const observer = new MutationObserver(function(mutations) {
+        mutations.forEach(function(mutation) {
+            if (mutation.type === 'attributes' && mutation.attributeName === 'style') {
+                const bloqueLlaves = document.getElementById('bloqueLlaves');
+                if (bloqueLlaves && bloqueLlaves.style.display !== 'none') {
+                    initPagination();
+                }
+            }
+        });
+    });
+    
+    observer.observe(document.getElementById('bloqueLlaves'), {
+        attributes: true,
+        attributeFilter: ['style']
+    });
+    
+    // Inicializar si el bloque ya está visible
+    if (document.getElementById('bloqueLlaves').style.display !== 'none') {
+        initPagination();
+    }
+});
+</script>
+
+
+<script>
+
+    //JS para la busqueda de llaves
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchLlaves');
+    const clearButton = document.getElementById('clearSearch');
+    const tableLlaves = document.getElementById('tableLlaves');
+    const noResultsMessage = document.getElementById('noResultsMessage');
+    const totalLlavesSpan = document.getElementById('totalLlaves');
+    const llavesVisiblesSpan = document.getElementById('llavesVisibles');
+    const noLlavesRow = document.getElementById('noLlavesRow');
+
+    if (!searchInput) return; // Si no existe el elemento, salir
+
+    function searchLlaves() {
+        const searchTerm = searchInput.value.trim().toLowerCase();
+        const rows = document.querySelectorAll('.llave-row');
+        let visibleCount = 0;
+        let hasResults = false;
+
+        // Si no hay término de búsqueda, mostrar todas las filas
+        if (searchTerm === '') {
+            rows.forEach(row => {
+                row.style.display = '';
+                visibleCount++;
+            });
+            hasResults = rows.length > 0;
+        } else {
+            // Buscar en cada fila
+            rows.forEach(row => {
+                const llave = row.dataset.llave || '';
+                const descripcion = row.dataset.descripcion || '';
+                const codigo = row.dataset.codigo || '';
+                const codigoHex = row.dataset.codigoHex || '';
+                const codigoHexInvertido = row.dataset.codigoHexInvertido || '';
+
+                // Búsqueda avanzada: exacta para códigos, parcial para texto
+                const searchUpper = searchTerm.toUpperCase();
+                const isExactCodeMatch = (
+                    codigo === searchTerm ||
+                    codigoHex === searchUpper ||
+                    codigoHexInvertido === searchUpper
+                );
+
+                const isPartialMatch = (
+                    llave.includes(searchTerm) ||
+                    descripcion.includes(searchTerm) ||
+                    codigo.includes(searchTerm) ||
+                    codigoHex.toLowerCase().includes(searchTerm) ||
+                    codigoHexInvertido.toLowerCase().includes(searchTerm)
+                );
+
+                if (isExactCodeMatch || isPartialMatch) {
+                    row.style.display = '';
+                    visibleCount++;
+                    hasResults = true;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        // Actualizar contadores
+        llavesVisiblesSpan.textContent = visibleCount;
+
+        // Mostrar/ocultar mensaje de "no resultados"
+        if (hasResults || searchTerm === '') {
+            noResultsMessage.style.display = 'none';
+            tableLlaves.style.display = '';
+        } else {
+            noResultsMessage.style.display = 'block';
+            tableLlaves.style.display = 'none';
+        }
+
+        // Manejar fila de "no hay llaves"
+        if (noLlavesRow) {
+            if (rows.length === 0 && searchTerm === '') {
+                noLlavesRow.style.display = '';
+            } else {
+                noLlavesRow.style.display = 'none';
+            }
+        }
+    }
+
+    function clearSearch() {
+        searchInput.value = '';
+        searchLlaves();
+        searchInput.focus();
+    }
+
+    // Event listeners
+    searchInput.addEventListener('input', searchLlaves);
+    searchInput.addEventListener('keyup', function(e) {
+        if (e.key === 'Escape') {
+            clearSearch();
+        }
+    });
+
+    if (clearButton) {
+        clearButton.addEventListener('click', clearSearch);
+    }
+
+    // Búsqueda inicial en caso de que haya un valor predefinido
+    searchLlaves();
+});
+</script>
+
+
+
+{% endblock %}

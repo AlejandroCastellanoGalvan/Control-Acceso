@@ -1,0 +1,92 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+
+            <form method="get" class="form-inline">
+                <div class="form-group mr-2">
+                    <label for="fecha_inicio" class="mr-2">Fecha y Hora de Inicio:</label>
+                    <input type="datetime-local" id="fecha_inicio" name="fecha_inicio" class="form-control"
+                        value="{{ request.GET.fecha_inicio }}">
+                </div>
+                <div class="form-group mr-2">
+                    <label for="fecha_fin" class="mr-2">Fecha y Hora de Fin:</label>
+                    <input type="datetime-local" id="fecha_fin" name="fecha_fin" class="form-control"
+                        value="{{ request.GET.fecha_fin }}">
+                </div>
+                <div class="form-group mr-2">
+                    <label for="tipo_filtro" class="mr-2">Filtrar por:</label>
+                    <select id="tipo_filtro" name="tipo_filtro" class="form-control">
+                        <option value="todos" {% if tipo_filtro == 'todos' %}selected{% endif %}>Todos</option>
+                        <option value="llave" {% if tipo_filtro == 'llave' %}selected{% endif %}>Llave</option>
+                        <option value="pin" {% if tipo_filtro == 'pin' %}selected{% endif %}>PIN</option>
+                    </select>
+                </div>
+                <br>
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+            </form>
+        </div>
+        <hr>
+        <div class="table-responsive">
+            <h3>Histórico de Puerta: {{ puerta.puerta }}</h3>
+
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Fecha y Hora</th>
+                        <th>Llave</th>
+                        <th>Tipo</th>
+                        <th>Usuario</th>
+                        <th>Apertura Pin</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for historico in page_obj %}
+                    <tr>
+                        <td>{{ historico.fecha_hora_evento }}</td>
+                        <td>{{ historico.llave }}</td>
+                        <td>{{ historico.tipo }}</td>
+                        <td>{{ historico.llave.usuario.get_full_name }}</td>
+                        <td>{{ historico.apertura_pin }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">No hay históricos disponibles para esta puerta.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Paginación -->
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.fecha_inicio %}&fecha_inicio={{ request.GET.fecha_inicio }}{% endif %}{% if request.GET.fecha_fin %}&fecha_fin={{ request.GET.fecha_fin }}{% endif %}&tipo_filtro={{ tipo_filtro }}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                        <span class="sr-only">Previous</span>
+                    </a>
+                </li>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                    <a class="page-link" href="?page={{ num }}{% if request.GET.fecha_inicio %}&fecha_inicio={{ request.GET.fecha_inicio }}{% endif %}{% if request.GET.fecha_fin %}&fecha_fin={{ request.GET.fecha_fin }}{% endif %}&tipo_filtro={{ tipo_filtro }}">{{ num }}</a>
+                </li>
+                {% endfor %}
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.fecha_inicio %}&fecha_inicio={{ request.GET.fecha_inicio }}{% endif %}{% if request.GET.fecha_fin %}&fecha_fin={{ request.GET.fecha_fin }}{% endif %}&tipo_filtro={{ tipo_filtro }}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                        <span class="sr-only">Next</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    <br><br><br>
+</section>
+{% endblock %}

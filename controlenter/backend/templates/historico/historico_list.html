@@ -1,0 +1,276 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+    <div class="container-fluid">
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get">
+            <div class="form-row row">
+
+                <!-- Grupo: Fechas -->
+                <div class="col-md-3 mb-3">
+                    <label for="fecha_inicio">Fecha y Hora de Inicio:</label>
+                    <input type="datetime-local" id="fecha_inicio" name="fecha_inicio" class="form-control"
+                           value="{{ request.GET.fecha_inicio }}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="fecha_fin">Fecha y Hora de Fin:</label>
+                    <input type="datetime-local" id="fecha_fin" name="fecha_fin" class="form-control"
+                           value="{{ request.GET.fecha_fin }}">
+                </div>
+
+                <!-- Grupo: Comunidad -->
+                <div class="col-md-3 mb-3">
+                    <label for="id_comunidad">Filtrar por Comunidad:</label>
+                    <select name="comunidad" id="id_comunidad" class="form-control">
+                        <option value="">-- Seleccionar Comunidad --</option>
+                        {% for comunidad in comunidades_usuario %}
+                            <option value="{{ comunidad.pk }}"
+                                {% if request.GET.comunidad == comunidad.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ comunidad }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Grupo: Dispositivo -->
+                <div class="col-md-3 mb-3">
+                    <label for="id_dispositivo">Dispositivo:</label>
+                    <select name="dispositivo" id="id_dispositivo" class="form-control" onchange="this.form.submit()">
+                        <option value="">-- Todos --</option>
+                        {% for d in dispositivos %}
+                            <option value="{{ d.id }}" {% if request.GET.dispositivo == d.id|stringformat:"s" %}selected{% endif %}>
+                                {{ d.dispositivo }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Grupo: Puerta -->
+                <div class="col-md-3 mb-3">
+                    <label for="id_puerta">Puerta:</label>
+                    <select name="puerta" id="id_puerta" class="form-control" onchange="this.form.submit()">
+                        <option value="">-- Todas --</option>
+                        {% for p in puertas %}
+                            <option value="{{ p.id }}" {% if request.GET.puerta == p.id|stringformat:"s" %}selected{% endif %}>
+                                {{ p.puerta }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Grupo: Tipo texto -->
+                <div class="col-md-3 mb-3">
+                    <label for="id_tipo_texto">Tipo de evento:</label>
+                    <input type="text" name="tipo_texto" id="id_tipo_texto" class="form-control"
+                           value="{{ request.GET.tipo_texto }}" placeholder="Buscar tipo de evento...">
+                </div>
+
+                <div class="col-md-3 mb-3">
+                    <label for="search">Buscar llave:</label>
+                    <div class="input-group">
+                        <input type="text" name="search" id="search" class="form-control"
+                            placeholder="Buscar..." value="{{ search_query }}">
+
+                    </div>
+                </div>
+
+                <!-- Grupo: Botón -->
+                <div class="col-md-3 mb-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">Filtrar</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+
+        <br>
+        <div class="table-responsive">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3>Gestión de Históricos</h3>
+                <!-- Formulario de filtro -->
+            </div>
+
+        <div class="d-flex justify-content-end align-items-center mb-3">
+            <label for="per_page_select" class="me-2 mb-0">Mostrar:</label>
+            <select id="per_page_select" class="form-select w-auto">
+                {% for option in options_per_page %}
+                    <option value="{{ option }}" {% if request.GET.per_page == option|stringformat:"s" %}selected{% endif %}>{{ option }}</option>
+                {% endfor %}
+            </select>
+            <span class="ms-2">registros por página</span>
+        </div>
+
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Fecha y Hora</th>
+                        <th>Comunidad</th>
+                        <th>Dispositivo</th>
+                        <th>Puerta</th>
+                        <th>Codigo</th>
+                        <th>Llave</th>
+                        <!-- <th>Activo</th>
+                        <th>Rota</th> -->
+                        <th>Estado</th>
+                        <th>Tipo</th>
+                        <th>Apertura Pin</th>
+                        <th>LC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for historico in historicos %}
+                    <tr {% if historico.tipo|lower == "acceso denegado" %}
+                        style="background-color: #e94e5b; color: #ffffff;"{% endif %}>                        
+                        <td>{{ historico.fecha_hora_evento }}</td>
+                        <td>{{ historico.comunidad }}</td>
+                        <td>{{ historico.dispositivo }}</td>
+                        <td>{{ historico.puerta }}</td>
+                        <td>{{ historico.codigo }}</td>
+                        <td>{{ historico.llave }}</td>
+                        <!-- <td>
+                            {% if historico.llave %}
+                                {% if historico.llave.activo %}
+                                    <span style="color: green;">✔️</span>
+                                {% else %}
+                                    <span style="color: red;">❌</span>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if historico.llave %}
+                                {% if historico.llave.rota %}
+                                    <span style="color: black;"><i class="fas fa-unlink"></i></span>
+                                {% endif %}
+                            {% endif %}
+                        </td> -->
+                        <td style="text-align: center;">
+                            {% if historico.llave %}
+                                {% if historico.llave.rota %}
+                                    <span title="Llave rota" style="color: black;"><i class="fas fa-unlink"></i></span>
+                                {% elif not historico.llave.activo %}
+                                    <span title="Llave inactiva" style="color: red;">⛔</span>
+                                {% else %}
+                                    <span title="Llave activa" style="color: green;">✅</span>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+
+
+                        <td>{{ historico.tipo }}</td>
+                        <td>{{ historico.apertura_pin }}</td>
+                        <td>{{ historico.lector }}</td>
+
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+
+
+            {% include "paginacion/paginacion.html" %}
+
+
+    </div>
+    <br><br><br>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const comunidadField = document.getElementById('id_comunidad');
+    const dispositivoField = document.getElementById('id_dispositivo');
+    const puertaField = document.getElementById('id_puerta');
+
+    const clearSelect = (selectElement, placeholder) => {
+        selectElement.innerHTML = `<option value="">${placeholder}</option>`;
+    };
+
+    comunidadField.addEventListener('change', function () {
+        const comunidadId = this.value;
+
+        clearSelect(dispositivoField, '-- Todos --');
+        clearSelect(puertaField, '-- Todas --');
+        dispositivoField.disabled = true;
+        puertaField.disabled = true;
+
+        if (comunidadId) {
+            fetch(`/backend/get_dispositivos/?comunidad=${comunidadId}`)
+                .then(response => response.json())
+                .then(data => {
+                    data.dispositivos.forEach(d => {
+                        const option = document.createElement('option');
+                        option.value = d.id;
+                        option.textContent = d.dispositivo;
+                        dispositivoField.appendChild(option);
+                    });
+
+                    // Restaurar selección de dispositivo si venía por GET
+                    const dispositivoSeleccionado = "{{ request.GET.dispositivo|default_if_none:'' }}";
+                    if (dispositivoSeleccionado) {
+                        dispositivoField.value = dispositivoSeleccionado;
+                        // Disparar manualmente el evento para cargar las puertas asociadas
+                        dispositivoField.dispatchEvent(new Event('change'));
+                    }
+
+                    dispositivoField.disabled = false;
+                });
+        }
+    });
+
+    dispositivoField.addEventListener('change', function () {
+        const dispositivoId = this.value;
+        clearSelect(puertaField, '-- Todas --');
+        puertaField.disabled = true;
+
+        if (dispositivoId) {
+            fetch(`/backend/get_puertas/?dispositivo=${dispositivoId}`)
+                .then(response => response.json())
+                .then(data => {
+                    data.puertas.forEach(p => {
+                        const option = document.createElement('option');
+                        option.value = p.id;
+                        option.textContent = p.puerta;
+                        puertaField.appendChild(option);
+                    });
+
+                    // Restaurar selección de puerta si venía por GET
+                    const puertaSeleccionada = "{{ request.GET.puerta|default_if_none:'' }}";
+                    if (puertaSeleccionada) {
+                        puertaField.value = puertaSeleccionada;
+                    }
+
+                    puertaField.disabled = false;
+                });
+        }
+    });
+
+
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const perPageSelect = document.getElementById('per_page_select');
+    if (perPageSelect) {
+        perPageSelect.addEventListener('change', function () {
+            const params = new URLSearchParams(window.location.search);
+
+            // Establece el nuevo valor
+            params.set('per_page', this.value);
+            params.set('page', 1); // Reinicia a la primera página
+
+            window.location.search = params.toString();
+        });
+    }
+});
+</script>
+
+
+
+
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<h5>Llaves del Usuario</h5>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Llave</th>
+            <th>Descripción</th>
+            <th>Fecha de Creación</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for llave in llaves %}
+        <tr>
+            <td>{{ llave.llave }}</td>
+            <td>{{ llave.descripcion }}</td>
+            <td>{{ llave.fecha_creacion }}</td>
+            <td>
+                {% if llave.id %}
+                    <a href="{% url 'llave_historico_master' llave.pk %}" class="btn btn-primary btn-sm">Ver Histórico</a>
+                {% else %}
+                    <span class="text-muted">ID no disponible</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="4">No hay llaves asociadas a este usuario.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block title %}{% if object %}Editar Vacaciones{% else %}Crear Vacaciones{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <a href="{% url 'vacaciones_list' %}?{{ request.GET.urlencode }}" class="btn btn-secondary mb-3">
+        <i class="fa fa-arrow-left"></i> Volver
+    </a>
+    
+    <h1 class="mb-4">{% if object %}Editar Vacaciones{% else %}Crear Vacaciones{% endif %}</h1>
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="id_comunidad">Comunidad</label>
+                {{ form.comunidad|add_class:"form-control" }}
+                <label for="id_nombre">Nombre</label>
+                {{ form.nombre|add_class:"form-control" }}
+                <!-- <label for="id_anyo_aplicacion">Año de Aplicación</label>
+                {{ form.anyo_aplicacion|add_class:"form-control" }}
+                <small id="anyo_aplicacion_warning" class="form-text text-danger" style="display: none;">
+                    El año debe estar entre el año actual y el 2100.
+                </small> -->
+            </div>
+            <!-- <small class="form-text" style="color: red;">Para poder seleccionar este campo, seleccione año primero.</small> -->
+            <div class="form-group col-md-6">
+                <label for="id_dia_anyo_festivo">Día Festivo</label>
+                {{ form.dia_anyo_festivo|add_class:"form-control" }}
+            </div>
+            <br>
+            <div class="form-group col-md-6">
+                <div class="alert alert-info" role="alert">
+                    El tipo festivo (1, 2 o 3) se aplicará a través de los apartados correspondientes de festivo en los horarios.
+                </div>
+                <label for="id_tipo_festivo">Tipo Festivo</label>
+                {{ form.tipo_festivo|add_class:"form-control" }}
+            </div>
+
+            <div class="form-group col-md-6">
+                <label for="id_solo_anyo_aplicacion">Solo se va a utilizar este año</label>
+                {{ form.solo_anyo_aplicacion|add_class:"form-check-input" }}
+            </div>
+        </div>
+        <br>
+        <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+    </form>
+    <br>
+</div>
+
+<!-- Bloque de JavaScript actualizado
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const anyoAplicacionField = document.getElementById('id_anyo_aplicacion');
+        const diaFestivoField = document.getElementById('id_dia_anyo_festivo');
+        const anyoWarning = document.getElementById('anyo_aplicacion_warning');
+
+        const currentYear = new Date().getFullYear();
+        const maxYear = 2100;
+
+        // Verificar si estamos en modo de edición
+        const isEditMode = "{{ object }}";  // Si existe el objeto, estamos en modo de edición
+        const savedDiaFestivo = "{{ object.dia_anyo_festivo|date:'Y-m-d' }}";  // Valor guardado en la base de datos
+
+        // Si estamos en modo de edición, habilitamos el campo y establecemos las fechas
+        if (isEditMode) {
+            const anyoAplicacion = anyoAplicacionField.value;
+            if (anyoAplicacion && !isNaN(anyoAplicacion)) {
+                diaFestivoField.disabled = false;
+                diaFestivoField.min = `${anyoAplicacion}-01-01`;
+                diaFestivoField.max = `${anyoAplicacion}-12-31`;
+
+                // Si hay un valor guardado de la fecha, prellenarlo
+                if (savedDiaFestivo) {
+                    diaFestivoField.value = savedDiaFestivo;
+                }
+            }
+        } else {
+            // Deshabilitar el campo Día Festivo si no estamos en modo de edición
+            diaFestivoField.disabled = true;
+        }
+
+        // Monitorear cambios en el campo Año de Aplicación
+        anyoAplicacionField.addEventListener('input', function () {
+            const anyoAplicacion = parseInt(anyoAplicacionField.value, 10);
+
+            // Verificar si el valor está dentro del rango
+            if (anyoAplicacion >= currentYear && anyoAplicacion <= maxYear) {
+                anyoWarning.style.display = 'none';  // Ocultar advertencia
+                diaFestivoField.disabled = false;
+                diaFestivoField.min = `${anyoAplicacion}-01-01`;
+                diaFestivoField.max = `${anyoAplicacion}-12-31`;
+            } else {
+                anyoWarning.style.display = 'block';  // Mostrar advertencia
+                diaFestivoField.disabled = true;
+                diaFestivoField.value = '';  // Limpiar el valor del campo
+            }
+        });
+    });
+</script> -->
+
+{% endblock %}

@@ -1,0 +1,149 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="" />
+    <meta name="author" content="" />
+    <title>Control Acceso</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{% static 'assets/favicon.ico' %}" />
+    <!-- Bootstrap icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.5.0/font/bootstrap-icons.css" rel="stylesheet" />
+    <!-- Core theme CSS (includes Bootstrap) -->
+    <link href="{% static 'css/styles.css' %}" rel="stylesheet" />
+    <link href="{% static 'css/navbar.css' %}" rel="stylesheet" />
+    <link href="{% static 'css/home.css' %}" rel="stylesheet" />
+    <link href="{% static 'css/panel.css' %}" rel="stylesheet" />
+    <link href="{% static 'css/footer.css' %}" rel="stylesheet" />
+    <link href="{% static 'css/sidebar.css' %}" rel="stylesheet" />
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css" crossorigin="anonymous" />
+
+    <style>
+        /* Contenedor principal */
+        .layout {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        .aside {
+            width: 250px;
+            min-width: 250px;
+            /* background-color: #3a82f8; */
+            
+            color: white;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background-color: #388e3c;
+            color: #fff;
+            transition: width 0.4s ease-in-out;
+            overflow: hidden;
+        }
+
+        .sidebar.active {
+            width: 70px;
+        }
+
+        /* Contenido principal */
+        .main-content {
+            flex-grow: 1;
+            margin-left: 100px;
+            transition: margin-left 0.4s ease-in-out;
+        }
+
+        .aside.active {
+            width: 70px;
+            min-width: 70px;
+        }
+
+        /* Botón de menú */
+        .bx-menu {
+            font-size: 1.5rem;
+            cursor: pointer;
+            margin: 10px;
+        }
+
+        #contentWrapper {
+        transition: margin-left 0.3s ease;
+        }
+
+        main, .layout, #contentWrapper {
+        overflow-x: auto;
+    }
+
+	@media(max-width: 1600px){
+
+        .layout{
+            margin-left: -70px;
+        }
+    }
+
+
+    </style>
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav>
+        {% block navbar %}
+        {% include 'navbar.html' %}
+        {% endblock %}
+    </nav>
+
+
+    <!-- Layout principal -->
+    <div class="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            {% block sidebar %}
+            <!-- Aquí va el contenido del sidebar -->
+            {% endblock %}
+        </aside>
+
+        <!-- Contenido principal -->
+        <main class="main-content" id="mainContent">
+            <div class="contentWrapper" id="contentWrapper">
+            {% block content %}
+                <!-- Aquí va el contenido específico de la vista -->
+                
+                {% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Bootstrap core JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Core theme JS -->
+    <script src="{% static 'js/sidebar.js' %}"></script>
+
+    <!-- Scripts -->
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+    const aside = document.getElementById('aside');
+    const contentWrapper = document.getElementById('contentWrapper');
+    const menuButton = document.getElementById('menusidebar');
+
+    // // Manejar el clic en el botón de hamburguesa
+    // menuButton.onclick = () => {
+    //     aside.classList.toggle('active');
+    //     if (aside.classList.contains('active')) {
+    //         contentWrapper.style.marginLeft = '-180px'; // Ajusta según el ancho de tu sidebar
+    //     } else {
+    //         contentWrapper.style.marginLeft = '0';
+    //     }
+    // };
+});
+    </script>
+</body>
+</html>

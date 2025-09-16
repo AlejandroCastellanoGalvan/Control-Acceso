@@ -1,0 +1,257 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block content %}
+<div class="container mt-5">
+    <a href="{% url 'bono_fecha_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="btn btn-secondary mb-3">
+        <i class="fa fa-arrow-left"></i> Volver
+        </a>
+        
+    <h1 class="mb-4">
+        {% block title %}
+        {% if object %}
+            Editar Bono Fecha
+        {% else %}
+            Crear Bono Fecha 
+        {% endif %}
+        {% endblock %}
+    </h1>
+
+    <!-- Filtro de Comunidad -->
+    <div class="form-group col-md-6">
+        <label for="comunidad_select">Comunidad</label>
+        <select name="comunidad" id="comunidad_select" class="form-control" required>
+            <option value="">Seleccione una comunidad</option>
+            {% for comunidad in comunidades_usuario %}
+            <option value="{{ comunidad.id }}" {% if request.GET.comunidad == comunidad.id|stringformat:"s" %}selected{% endif %}>
+                {{ comunidad.comunidad }}
+            </option>            {% endfor %}
+        </select>
+    </div>
+
+    <form method="post" id="bono-form">
+        {% csrf_token %}
+        <div class="form-group col-md-6">
+            <label for="id_instalacion">Instalación</label>
+            <select id="id_instalacion" name="instalacion" class="form-control">
+                <option value="">Seleccione una instalación</option>
+                <!-- Opciones serán llenadas por JavaScript -->
+            </select>
+        </div>
+        <div class="form-group col-md-6">
+            <label for="id_horario">Horario</label>
+            <select name="horario" id="id_horario" class="form-control">
+                <option value="">Seleccione un horario</option>
+            </select>
+        </div>
+        <div class="form-group col-md-6">
+            <label for="id_user">Usuario</label>
+            <select id="id_user" name="user" class="form-control">
+                <option value="">Seleccione un usuario</option>
+                <!-- Opciones serán llenadas por JavaScript -->
+            </select>
+            <div id="messageContainer" class="text-danger" style="display: none; font-size: small;">
+                Ya existe un bono de cantidad para este usuario en esta instalación. Recuerde que el bono de cantidad tiene preferencia sobre el bono de fecha.
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="id_estado">Estado</label>
+                {{ form.estado|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_fecha_inicio">Fecha Inicio</label>
+                {{ form.fecha_inicio|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_dias">Días</label>
+                {{ form.dias|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_fecha_caducidad">Fecha de Caducidad</label>
+                {{ form.fecha_caducidad|add_class:"form-control" }}
+            </div>
+
+        </div>
+        <br>
+        <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const comunidadSelect = document.getElementById('comunidad_select');
+        const instalacionSelect = document.getElementById('id_instalacion');
+        const userSelect = document.getElementById('id_user');
+        const horarioSelect = document.getElementById('id_horario');
+        const fechaInicioInput = document.getElementById('id_fecha_inicio');
+        const diasInput = document.getElementById('id_dias');
+        const fechaCaducidadInput = document.getElementById('id_fecha_caducidad');
+        const form = document.getElementById('bono-form');
+
+        // Función para cargar instalaciones, usuarios y horarios de una comunidad
+        function cargarDatosComunidad(comunidadId, selectedInstalacion = null, selectedUser = null, selectedHorario = null) {
+            fetch(`/backend/get_instalaciones_fecha/?comunidad=${comunidadId}`)
+                .then(response => response.json())
+                .then(data => {
+                    instalacionSelect.innerHTML = '<option value="">Seleccione una instalación</option>';
+                    data.instalaciones.forEach(instalacion => {
+                        const option = document.createElement('option');
+                        option.value = instalacion.id;
+                        option.text = instalacion.nombre;
+                        if (selectedInstalacion && instalacion.id == selectedInstalacion) {
+                            option.selected = true;
+                        }
+                        instalacionSelect.add(option);
+                    });
+                });
+
+            fetch(`/backend/get_usuarios/?comunidad=${comunidadId}`)
+                .then(response => response.json())
+                .then(data => {
+                    userSelect.innerHTML = '<option value="">Seleccione un usuario</option>';
+                    data.usuarios.forEach(usuario => {
+                        const option = document.createElement('option');
+                        option.value = usuario.usuario_id;
+                        option.text = usuario.usuario__username;
+                        if (selectedUser && usuario.usuario_id == selectedUser) {
+                            option.selected = true;
+                        }
+                        userSelect.add(option);
+                    });
+                });
+
+            fetch(`/backend/get_horarios/?comunidad=${comunidadId}`)
+                .then(response => response.json())
+                .then(data => {
+                    horarioSelect.innerHTML = '<option value="">Seleccione un horario</option>';
+                    data.horarios.forEach(horario => {
+                        const option = document.createElement('option');
+                        option.value = horario.id;
+                        option.text = horario.nombre;
+                        if (selectedHorario && horario.id == selectedHorario) {
+                            option.selected = true;
+                        }
+                        horarioSelect.add(option);
+                    });
+                });
+        }
+
+        // Inicialización si estamos editando
+        {% if object %}
+            const selectedInstalacion = "{{ object.instalacion.id }}";
+            const selectedUser = "{{ object.user.id }}";
+            const selectedHorario = "{{ object.horario.id }}";
+
+            fechaInicioInput.value = "{{ object.fecha_inicio|date:'Y-m-d' }}";
+            fechaCaducidadInput.value = "{{ object.fecha_caducidad|date:'Y-m-d' }}";
+            diasInput.value = "{{ object.dias }}";
+
+            if (comunidadSelect.value) {
+                cargarDatosComunidad(comunidadSelect.value, selectedInstalacion, selectedUser, selectedHorario);
+            }
+        {% endif %}
+
+        // Evento al cambiar de comunidad
+        comunidadSelect.addEventListener('change', function () {
+            const comunidadId = comunidadSelect.value;
+            if (comunidadId) {
+                cargarDatosComunidad(comunidadId);
+            } else {
+                instalacionSelect.innerHTML = '<option value="">Seleccione una instalación</option>';
+                userSelect.innerHTML = '<option value="">Seleccione un usuario</option>';
+                horarioSelect.innerHTML = '<option value="">Seleccione un horario</option>';
+            }
+        });
+
+        // Carga automática si ya hay comunidad seleccionada (ej. vía ?comunidad=1)
+        if (comunidadSelect.value && !{% if object %}true{% else %}false{% endif %}) {
+            comunidadSelect.dispatchEvent(new Event('change'));
+        }
+
+        // Función para calcular la fecha de caducidad
+        function updateFechaCaducidad() {
+            const fechaInicio = new Date(fechaInicioInput.value);
+            const dias = parseInt(diasInput.value, 10);
+            if (fechaInicio && !isNaN(dias)) {
+                const fechaCaducidad = new Date(fechaInicio);
+                fechaCaducidad.setDate(fechaCaducidad.getDate() + dias);
+                fechaCaducidadInput.value = fechaCaducidad.toISOString().split('T')[0];
+            }
+        }
+
+        // Función para actualizar días basados en la fecha de caducidad
+        function updateDias() {
+            const fechaInicio = new Date(fechaInicioInput.value);
+            const fechaCaducidad = new Date(fechaCaducidadInput.value);
+            if (fechaInicio && fechaCaducidad && fechaCaducidad > fechaInicio) {
+                const dias = Math.ceil((fechaCaducidad - fechaInicio) / (1000 * 60 * 60 * 24));
+                diasInput.value = dias;
+            }
+        }
+
+        // Validar fecha de caducidad
+        function validateDates() {
+            const fechaInicio = new Date(fechaInicioInput.value);
+            const fechaCaducidad = new Date(fechaCaducidadInput.value);
+            if (fechaInicio && fechaCaducidad && fechaCaducidad <= fechaInicio) {
+                alert('La fecha de caducidad debe ser mayor que la fecha de inicio.');
+                return false;
+            }
+            return true;
+        }
+
+        // Listeners para sincronizar fechas
+        fechaInicioInput.addEventListener('change', updateFechaCaducidad);
+        diasInput.addEventListener('input', updateFechaCaducidad);
+        fechaCaducidadInput.addEventListener('change', updateDias);
+        form.addEventListener('submit', function (event) {
+            if (!validateDates()) {
+                event.preventDefault();
+            }
+        });
+    });
+</script>
+
+
+
+
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const comunidadSelect = document.getElementById('comunidad_select');
+        const instalacionSelect = document.getElementById('id_instalacion');
+        const userSelect = document.getElementById('id_user');
+        const messageContainer = document.getElementById('messageContainer');
+    
+        function verificarBonoFecha() {
+            const comunidadId = comunidadSelect.value;
+            const instalacionId = instalacionSelect.value;
+            const userId = userSelect.value;
+    
+            if (comunidadId && instalacionId && userId) {
+                fetch(`/backend/verificar_bono_fecha?comunidad_id=${comunidadId}&instalacion_id=${instalacionId}&user_id=${userId}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.exists) {
+                            messageContainer.style.display = 'block';
+                        } else {
+                            messageContainer.style.display = 'none';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error al verificar el bono de fecha:', error);
+                    });
+            } else {
+                messageContainer.style.display = 'none';
+            }
+        }
+    
+        // Event listeners para detectar cambios en los select
+        comunidadSelect.addEventListener('change', verificarBonoFecha);
+        instalacionSelect.addEventListener('change', verificarBonoFecha);
+        userSelect.addEventListener('change', verificarBonoFecha);
+    });
+    </script>
+{% endblock %}

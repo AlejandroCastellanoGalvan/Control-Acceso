@@ -1,0 +1,479 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+<div class="container-fluid">
+    <div class="d-flex flex-wrap">
+        {% if can_create_delete_update %}
+        <a href="{% url 'llaves_create' %}?comunidad={{ comunidad_seleccionada }}&search={{ search_query }}" class="btn btn-primary my-2 me-2">
+            <i class="fa fa-key"></i> Crear Llave
+        </a>
+        {% endif %}
+
+        {% if mostrar_inactivas %}
+            <a href="{% url 'llaves_list' %}?{{ querystring_sin_page|cut:'mostrar_inactivas=true' }}" class="btn btn-primary my-2 me-2">
+                Ver llaves activas
+            </a>
+        {% else %}
+            <a href="{% url 'llaves_list' %}?{{ querystring_sin_page }}&mostrar_inactivas=true" class="btn btn-danger my-2 me-2">
+                Ver llaves inactivas
+            </a>
+        {% endif %}
+
+        {% if mostrar_rotas %}
+            <a href="{% url 'llaves_list' %}?{{ querystring_sin_page|cut:'mostrar_rotas=true' }}" class="btn btn-secondary my-2 me-2">
+                Ocultar llaves rotas
+            </a>
+        {% else %}
+            <a href="{% url 'llaves_list' %}?{{ querystring_sin_page }}&mostrar_rotas=true" class="btn btn-secondary my-2 me-2">
+                Ver llaves rotas
+            </a>
+        {% endif %}
+
+        
+        <!-- Botón para activar modo selección -->
+        {% if can_create_delete_update %}
+        <button id="toggleSelectionMode" class="btn btn-warning my-2 me-2" onclick="toggleSelectionMode()">
+            <i class="fa fa-check-square"></i> <span class="d-none d-sm-inline">Seleccionar</span>
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- 🔧 FORMULARIO CORREGIDO PARA ELIMINACIÓN MASIVA -->
+    <div id="bulkDeleteForm" class="selection-toolbar" style="display: none;">
+        <div class="d-flex flex-wrap align-items-center mb-3 p-3 bg-light rounded">
+            <button type="button" class="btn btn-secondary me-2 mb-2" onclick="toggleSelectionMode()">
+                <i class="fa fa-times"></i> <span class="d-none d-sm-inline">Cancelar</span>
+            </button>
+            <button type="button" class="btn btn-danger me-2 mb-2" onclick="submitBulkDelete()">
+                <i class="fa fa-trash"></i> <span class="d-none d-sm-inline">Eliminar</span>
+            </button>
+            <button type="button" class="btn btn-info me-2 mb-2" onclick="toggleAllCheckboxes()">
+                <i class="fa fa-check-double"></i> <span class="d-none d-sm-inline">Seleccionar todo</span>
+            </button>
+            <span id="selectedCount" class="text-muted mb-2">0 elementos seleccionados</span>
+        </div>
+    </div>
+
+    <!-- 🔧 FORMULARIO OCULTO PARA ENVÍO -->
+    <form id="hiddenBulkDeleteForm" method="post" action="{% url 'llaves_bulk_delete' %}" style="display: none;">
+        {% csrf_token %}
+        <!-- Los checkboxes seleccionados se copiarán aquí dinámicamente -->
+    </form>
+
+    <div class="row">
+        <div class="col-sm-12">
+            <h3>Gestión de Llaves</h3>
+
+            <form method="get" class="form-inline my-3">
+                <div class="form-group mr-3">
+                    <label for="id_comunidad" class="mr-2">Filtrar por Comunidad:</label>
+                    <select name="comunidad" id="id_comunidad" class="form-control" onchange="this.form.submit()">
+                        {% if comunidades_usuario|length > 1 %}
+                        <option value="" {% if not comunidad_seleccionada %}selected{% endif %}>
+                            -- Todas las Comunidades --
+                        </option>
+                        {% endif %}
+                        {% for com in comunidades_usuario %}
+                        <option value="{{ com.pk }}"
+                            {% if com.pk|stringformat:"s" == comunidad_seleccionada %}selected{% endif %}>
+                            {{ com.comunidad }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group mr-2">
+                    <label for="search" class="mr-2">Buscar:</label>
+                    <div class="input-group">
+                        <input type="text" name="search" id="search" class="form-control"
+                            placeholder="Buscar..." value="{{ search_query }}" style="max-width: 300px;">
+                        <div class="input-group-append">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <hr>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead>
+                        <tr>
+                            <!-- Columna de checkbox para selección masiva -->
+                            <th class="selection-column checkbox-column" style="display: none;">
+                                <div class="checkbox-container">
+                                    <input type="checkbox" id="selectAll" onchange="toggleAllCheckboxes()" class="form-check-input">
+                                    <label for="selectAll" class="form-check-label"></label>
+                                </div>
+                            </th>
+                            <th>LLAVE</th>
+                            <th>DESCRIPCIÓN</th>
+                            <th>CÓDIGO</th>
+                            <!-- <th>ACTIVO</th>
+                            <th>ROTA</th> -->
+                            <th>PROPIETARIO</th>
+                            <th>T. DE USUARIO</th>
+                            <th>COMUNIDAD</th>
+                            <th>F. DE CREACIÓN</th>
+                            <th>F. DE BAJA</th>
+                            <th>MOTIVO DE BAJA</th>
+                            <th>ESTADO</th>
+                            <th>ACCIONES</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for llave in llaves %}
+                        <tr class="table-row" data-id="{{ llave.pk }}">
+                            <!-- 🔧 CHECKBOX SIN ATRIBUTO FORM -->
+                            <td class="selection-column checkbox-column" style="display: none;">
+                                <div class="checkbox-container">
+                                    <input type="checkbox" name="selected_llaves" value="{{ llave.pk }}" 
+                                           id="checkbox_{{ llave.pk }}" class="row-checkbox form-check-input" 
+                                           onchange="updateSelectedCount()">
+                                    <label for="checkbox_{{ llave.pk }}" class="form-check-label"></label>
+                                </div>
+                            </td>
+                            <td>{{ llave.llave }}</td>
+                            <td>{{ llave.descripcion|default:""}}</td>
+                            <td>{{ llave.codigo|default:"" }}</td>
+                            <!-- <td>
+                                {% if llave.activo %}
+                                    <span style="color: green;">✔️</span>
+                                {% else %}
+                                    <span style="color: red;">❌</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if llave.rota %}
+                                    <span style="color: black;"><i class="fas fa-unlink"></i></span>
+                                {% endif %}
+                            </td> -->
+                            <td style="width: 20px;">{{ llave.usuario.get_full_name }}</td>
+                            <td>{{ llave.usuario.userprofile.tipo_usuario|default:"—" }}</td>
+                            <td>
+                                {% with llave.usuario.comunidadusuariover_set.all as comunidades %}
+                                    {% for comunidad_usuario in comunidades %}
+                                        {{ comunidad_usuario.comunidad }}
+                                        {% if not forloop.last %}, {% endif %}
+                                    {% endfor %}
+                                {% endwith %}
+                            </td>    
+                            <td>{{ llave.fecha_creacion|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                {% if llave.fecha_baja %}
+                                    {{ llave.fecha_baja|date:"d/m/Y H:i" }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td>{{ llave.comentario_baja|default:"" }}</td>
+                            <td style="text-align: center;">
+                                {% if llave.rota %}
+                                    <span title="Llave rota" style="color: black;"><i class="fas fa-unlink"></i></span>
+                                {% elif not llave.activo %}
+                                    <span title="Llave inactiva" style="color: red;">⛔</span>
+                                {% else %}
+                                    <span title="Llave activa" style="color: green;">✅</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if can_create_delete_update %}
+                                <a href="{% url 'llaves_update' llave.pk %}?{{ request.GET.urlencode }}" class="btn btn-warning btn-sm">
+                                    <i class="fa fa-edit"></i>
+                                </a>   
+                                    <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#confirmDeleteModal{{ llave.pk }}">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+
+                                    <!-- Modal de confirmación -->
+                                    <div class="modal fade" id="confirmDeleteModal{{ llave.pk }}" tabindex="-1" aria-labelledby="confirmDeleteLabel{{ llave.pk }}" aria-hidden="true">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content">
+                                                <form method="post" action="{% url 'llaves_delete' llave.pk %}?{{ request.GET.urlencode }}">
+                                                    {% csrf_token %}
+                                                    {% for key, value in request.GET.items %}
+                                                        <input type="hidden" name="{{ key }}" value="{{ value }}">
+                                                    {% endfor %}
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title" id="confirmDeleteLabel{{ llave.pk }}">Confirmar eliminación</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        ¿Estás seguro de que deseas eliminar la llave <strong>{{ llave.llave }}</strong>?
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                        <button type="submit" class="btn btn-danger">Eliminar</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                
+                                <a href="{% url 'llave_historico_list' llave.pk %}" class="btn btn-info btn-sm">
+                                    <i class="fa fa-history"></i>
+                                </a>
+                                {% endif %}
+                                {% if can_edit %}
+                                    <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#confirmDeleteModal{{ llave.pk }}">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+
+                                    <!-- Modal de confirmación -->
+                                    <div class="modal fade" id="confirmDeleteModal{{ llave.pk }}" tabindex="-1" aria-labelledby="confirmDeleteLabel{{ llave.pk }}" aria-hidden="true">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content">
+                                                <form method="post" action="{% url 'llaves_delete' llave.pk %}?{{ request.GET.urlencode }}">
+                                                    {% csrf_token %}
+                                                    {% for key, value in request.GET.items %}
+                                                        <input type="hidden" name="{{ key }}" value="{{ value }}">
+                                                    {% endfor %}
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title" id="confirmDeleteLabel{{ llave.pk }}">Confirmar eliminación</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        ¿Estás seguro de que deseas eliminar la llave <strong>{{ llave.llave }}</strong>?
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                        <button type="submit" class="btn btn-danger">Eliminar</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endif %}
+
+                                {% if can_edit_only %}
+                                <a href="{% url 'llaves_update' llave.pk %}" class="btn btn-warning btn-sm">
+                                    <i class="fa fa-edit"></i>
+                                </a>
+                                {% endif %}
+                                
+
+                                {% if llave.activo %}
+                                    <a href="{% url 'desactivar_llave_sin_usuario' llave.pk %}?{{ request.GET.urlencode }}" class="btn btn-outline-danger btn-sm">
+                                        <i class="fa fa-power-off"></i>
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'activar_llave_sin_usuario' llave.pk %}?{{ request.GET.urlencode }}" class="btn btn-outline-success btn-sm">
+                                        <i class="fa fa-check-circle"></i>
+                                    </a>
+                                {% endif %}
+
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% include "paginacion/paginacion.html" %}
+        </div>
+    </div>
+    <br><br><br>
+</section>
+
+<!-- CSS SIN DESPLAZAMIENTOS -->
+<style>
+.table-responsive {
+    position: relative;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.table-row {
+    position: relative;
+    transition: background-color 0.2s ease;
+}
+
+.table-row.selected {
+    background-color: #e3f2fd !important;
+}
+
+.checkbox-column {
+    width: 50px;
+    min-width: 50px;
+    max-width: 50px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.checkbox-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    padding: 8px;
+}
+
+.form-check-input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    cursor: pointer;
+}
+
+.form-check-input:checked {
+    background-color: #007bff;
+    border-color: #007bff;
+}
+
+.selection-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: white;
+    border-bottom: 1px solid #dee2e6;
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 768px) {
+    .checkbox-column {
+        width: 60px;
+        min-width: 60px;
+    }
+    
+    .form-check-input {
+        width: 20px;
+        height: 20px;
+    }
+}
+</style>
+
+<script>
+let selectionModeActive = false;
+
+function toggleSelectionMode() {
+    selectionModeActive = !selectionModeActive;
+    const selectionColumns = document.querySelectorAll('.selection-column');
+    const bulkDeleteForm = document.getElementById('bulkDeleteForm');
+    const toggleButton = document.getElementById('toggleSelectionMode');
+    
+    if (selectionModeActive) {
+        // Activar modo selección
+        selectionColumns.forEach(col => col.style.display = 'table-cell');
+        bulkDeleteForm.style.display = 'block';
+        toggleButton.style.display = 'none';
+        
+    } else {
+        // Desactivar modo selección
+        selectionColumns.forEach(col => col.style.display = 'none');
+        bulkDeleteForm.style.display = 'none';
+        toggleButton.style.display = 'inline-block';
+        
+        // Limpiar selecciones
+        clearAllSelections();
+    }
+}
+
+function updateSelectedCount() {
+    const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
+    const count = checkedBoxes.length;
+    document.getElementById('selectedCount').textContent = 
+        `${count} elemento${count !== 1 ? 's' : ''} seleccionado${count !== 1 ? 's' : ''}`;
+    
+    // Actualizar visualización
+    document.querySelectorAll('.table-row').forEach(row => {
+        const checkbox = row.querySelector('.row-checkbox');
+        if (checkbox && checkbox.checked) {
+            row.classList.add('selected');
+        } else {
+            row.classList.remove('selected');
+        }
+    });
+    
+    // Actualizar checkbox "Seleccionar todo"
+    const allCheckboxes = document.querySelectorAll('.row-checkbox');
+    const selectAllCheckbox = document.getElementById('selectAll');
+    
+    if (selectAllCheckbox) {
+        if (count === 0) {
+            selectAllCheckbox.indeterminate = false;
+            selectAllCheckbox.checked = false;
+        } else if (count === allCheckboxes.length) {
+            selectAllCheckbox.indeterminate = false;
+            selectAllCheckbox.checked = true;
+        } else {
+            selectAllCheckbox.indeterminate = true;
+        }
+    }
+}
+
+function toggleAllCheckboxes() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.row-checkbox');
+    const isChecking = !selectAll.checked;
+    
+    selectAll.checked = isChecking;
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = isChecking;
+    });
+    
+    updateSelectedCount();
+}
+
+function clearAllSelections() {
+    const selectAll = document.getElementById('selectAll');
+    if (selectAll) selectAll.checked = false;
+    
+    document.querySelectorAll('.row-checkbox').forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    
+    document.querySelectorAll('.selected').forEach(element => {
+        element.classList.remove('selected');
+    });
+    
+    updateSelectedCount();
+}
+
+// 🔧 FUNCIÓN CORREGIDA PARA ENVÍO DEL FORMULARIO
+function submitBulkDelete() {
+    const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
+    const count = checkedBoxes.length;
+    
+    if (count === 0) {
+        alert('Por favor, selecciona al menos una llave para eliminar.');
+        return false;
+    }
+    
+    if (!confirm(`¿Estás seguro de que quieres eliminar ${count} llave${count !== 1 ? 's' : ''}? Esta acción no se puede deshacer.`)) {
+        return false;
+    }
+    
+    // 🔧 CREAR FORMULARIO DINÁMICAMENTE Y ENVIARLO
+    const hiddenForm = document.getElementById('hiddenBulkDeleteForm');
+    
+    // Limpiar formulario oculto
+    const existingInputs = hiddenForm.querySelectorAll('input[name="selected_llaves"]');
+    existingInputs.forEach(input => input.remove());
+    
+    // Agregar checkboxes seleccionados al formulario oculto
+    checkedBoxes.forEach(checkbox => {
+        const hiddenInput = document.createElement('input');
+        hiddenInput.type = 'hidden';
+        hiddenInput.name = 'selected_llaves';
+        hiddenInput.value = checkbox.value;
+        hiddenForm.appendChild(hiddenInput);
+    });
+    
+    // 🔧 DEBUG: Verificar que se están enviando los datos
+    console.log('Enviando formulario con:', checkedBoxes.length, 'llaves seleccionadas');
+    console.log('Valores:', Array.from(checkedBoxes).map(cb => cb.value));
+    
+    // Enviar formulario
+    hiddenForm.submit();
+}
+
+// 🔧 FUNCIÓN ELIMINADA - YA NO SE USA
+// function confirmBulkDelete() { ... }
+</script>
+
+{% endblock %}

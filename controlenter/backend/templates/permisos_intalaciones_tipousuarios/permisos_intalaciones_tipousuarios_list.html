@@ -1,0 +1,76 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container-fluid">
+
+        {% if user.is_authenticated %}
+        {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador' or user.userprofile.nivel_usuario == 'Gestor Avanzado' %}
+        <div class="d-flex">
+            <a href="{% url 'permisos_tipo_usuarios_create' %}" class="btn btn-primary my-3">
+                <i class="fa fa-plus"></i> Crear Permiso
+            </a>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <h3>Lista de Permisos Instalaciones Tipo Usuarios <i class="fa fa-lock"></i></h3>
+        <hr>
+        <form method="get" class="form-inline my-3">
+            <div class="form-group mr-2">
+                <label for="id_comunidad" class="mr-2">Filtrar por Comunidad:</label>
+                <select name="comunidad" id="id_comunidad" class="form-control" onchange="this.form.submit()">
+                    <option value="">-- Seleccionar Comunidad --</option>
+                    {% for comunidad in comunidades_usuario %}
+                        <option value="{{ comunidad.pk }}" {% if request.GET.comunidad == comunidad.pk|stringformat:"s" %}selected{% endif %}>
+                            {{ comunidad }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group mr-2">
+                <label for="search" class="mr-2">Buscar:</label>
+                <div class="input-group">
+                    <input type="text" name="search" id="search" class="form-control" placeholder="Buscar..." value="{{ request.GET.search }}" style="max-width: 300px;">
+                    <div class="input-group-append">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-search"></i> Buscar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <table class="table table-bordered mt-4">
+            <thead>
+                <tr>
+                    <th>Instalaciones</th>
+                    <th>Horario</th>
+                    <th>Tipo de Usuario</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for permiso in permisos_tipo_usuarios %}
+                <tr>
+                    <td>{{ permiso.instalaciones.nombre }}</td>
+                    <td>{{ permiso.horario.nombre }}</td>
+                    <td>{{ permiso.tipo_usuario.nombre }}</td>
+                    <td>
+                        <a href="{% url 'permisos_tipo_usuarios_update' pk=permiso.pk %}" class="btn btn-warning btn-sm">
+                            <i class="fa fa-edit"></i>
+                        </a>
+                        <a href="{% url 'permisos_tipo_usuarios_delete' pk=permiso.pk %}" class="btn btn-danger btn-sm">
+                            <i class="fa fa-trash"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+        {% include "paginacion/paginacion.html" %}
+
+</section>
+{% endblock %}

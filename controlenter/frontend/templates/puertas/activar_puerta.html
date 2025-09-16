@@ -1,0 +1,23 @@
+{% extends 'base_sin_navbar.html' %}
+{% block content %}
+<div class="container mt-5 text-center">
+    <h2>Abrir puerta: {{ puerta.puerta }}</h2>
+    {% if esperando %}
+        <p class="text-warning">El sistema está procesando la apertura, por favor espere...</p>
+    {% else %}
+        <p id="mensaje">La puerta se abrirá en unos segundos...</p>
+        <script>
+        let segundos = 5;
+        const mensajeElement = document.getElementById("mensaje");
+
+        const countdown = setInterval(() => {
+            segundos--;
+            if (segundos <= 0) {
+                clearInterval(countdown);
+                mensajeElement.innerText = "Puerta abierta";
+            }
+        }, 1000);
+        </script>
+    {% endif %}
+</div>
+{% endblock %}

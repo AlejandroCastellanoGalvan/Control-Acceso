@@ -1,0 +1,218 @@
+
+	*{
+		margin: 0;
+		padding: 0;
+		box-sizing: border-box;
+		text-decoration: none;
+		list-style: none;
+	}
+	.container {
+		width: 100%;
+		margin: 0 auto;
+	}
+	.back {
+		padding: 0px 0;
+		background-color: #000000;
+	}
+
+
+	.menu {
+		display: flex;
+		/* justify-content: center; Si lo quiere centrado, dejar esto */
+		justify-content: space-between;
+		align-items: center;
+		height: 60px;
+		width: 100%;
+		position: relative;
+	}
+
+	.menu .logo {
+		left: 20px;
+		height: 55px;
+	}
+
+	/* .logo {
+		width: 300px;
+		height: 60px;
+		margin-right: 30px;
+	} */
+	.menu .navbar ul li {
+		margin-top: 15px;
+		position: relative;
+		float: left;
+		display: flex;
+		align-items: center;
+	}
+
+	.menu .dropdown a, .menu .navbar ul li a, .menu .carrito a {
+		font-size: 17px;
+		padding: 20px;
+		color: #FFFFFF;
+		display: block;
+		text-decoration: none;
+	}
+	.dropdown-menu {
+		background-color: #000000;
+	}
+	.dropdown-item {
+		color: white !important;
+		background-color: #000000 !important;
+	}
+	.dropdown-item:hover {
+		color: #15A4F9 !important;
+	}
+
+	.menu .navbar ul li a:hover {
+		color: #15A4F9;
+	}
+
+	#menu {
+		display: none;
+	}
+	.menu-icono {
+		width: 25px;
+	}
+	.menu label {
+		cursor: pointer;
+		display: none;
+	}
+
+	@media(max-width: 1400px){
+		.menu {
+			padding: 20px;
+		}
+		.logo {
+			width: 200px;
+			height: 50px;
+		}
+		.menu .navbar ul li {
+			margin-top: 10px;
+		}
+		.menu .dropdown a, .menu .navbar ul li a, .menu .carrito a {
+			font-size: 16px;
+			padding: 15px;
+		}
+		.carrito-text {
+			font-size: 0;
+		}
+	}
+	@media(max-width: 1200px){
+		.menu {
+			padding: 20px;
+		}
+		.logo {
+			width: 200px;
+			height: 50px;
+		}
+		.menu .navbar ul li {
+			margin-top: 10px;
+		}
+		.menu .dropdown a, .menu .navbar ul li a, .menu .carrito a {
+			font-size: 12px;
+			padding: 8px;
+		}
+		.carrito-text {
+			font-size: 0;
+		}
+	}
+	@media(max-width: 991px) {
+		.menu {
+			padding: 20px;
+		}
+		.logo {
+			width: 200px;
+			height: 50px;
+		}
+		.menu .navbar ul li {
+			margin-top: 10px;
+		}
+		.menu .dropdown a, .menu .navbar ul li a, .menu .carrito a {
+			font-size: 12px;
+			padding: 8px;
+		}
+		.carrito-text {
+			font-size: 0;
+		}
+	}
+
+	@media (max-width: 768px) {
+
+	.menu {
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 1000;
+    width: 100%;
+}
+
+
+
+	.back {
+    	width: 100%;
+	}	
+
+	
+	.logo {
+		width: 250px;
+		height: 50px;
+		padding-left: 20px;
+	}
+
+		.nav-menu {
+			display: flex;
+			flex-direction: row;
+			justify-content: space-between;
+			align-items: center;
+			padding: 0;
+			
+		}
+	
+		.nav-item {
+			flex: 1 1 auto;
+			text-align: center;
+		}
+	
+		.nav-link {
+			padding: 5px 10px;
+			font-size: 0.9rem;
+		}
+	
+		.dropdown-menu {
+			position: absolute !important;
+			top: 100%; /* debajo del botón */
+			left: 0;
+			right: auto;
+			min-width: 200px;
+			z-index: 1050;
+			margin-top: 0.25rem;
+			border-radius: 0.5rem;
+			box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+		}
+
+	}
+
+@media (max-width: 550px) {
+  /* 1) Convertimos el contenedor en columna para que el logo y el nav queden uno encima de otro */
+  .back .menu.container {
+    display: flex !important;
+    align-items: center;      /* centra horizontalmente todos los items */
+    justify-content: center;  /* centra verticalmente si quieres */
+  }
+
+
+
+  /* 2) Hacemos que el logo sea block y auto-margen para asegurar el centrado */
+  .back .menu.container a.logo,
+  .back .menu.container img.logo {
+    display: block;
+    margin: 0 auto;
+  }
+
+  /* 3) Opcional: le damos un pequeño margen abajo para separar logo de menú */
+  .back .menu.container img.logo {
+    margin-bottom: 0.5rem;
+  }
+}

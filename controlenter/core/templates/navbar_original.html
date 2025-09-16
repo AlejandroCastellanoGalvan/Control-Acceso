@@ -1,0 +1,60 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Document</title>
+    <!-- Asegúrate de incluir Bootstrap -->
+</head>
+<body>
+    <header>
+        <div class="back">
+            <div class="menu container">
+                <a href="{% url 'home' %}">
+                    <img src="{% static 'assets/logocontrolinformatico.png' %}" class="logo">
+                </a>
+                <nav class="navbar">
+                    <ul class="nav-menu">
+                        {% if user.is_authenticated %}
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Mi cuenta 💼 
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                    <li><a class="dropdown-item" href="{% url 'user_profile' %}">Perfil de Usuario 👤</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'mis_llaves' %}">Ver mis llaves 🔑</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'mis_viviendas' %}">Ver mis viviendas 🏠</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'mis_bonos' %}">Ver mis bonos 🎫</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'lista_instalaciones_reservas' %}">Reservas de instalaciones 📅 </a></li>
+
+                                </ul>
+                            </li>
+                            <li class="nav-item">
+                                <a href="{% url 'logout' %}" class="nav-link">Logout</a>
+                            </li>
+                            {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' or user_profile.nivel_usuario == 'Gestor Avanzado' or user_profile.nivel_usuario == 'Gestor' %}
+                                <li class="nav-item">
+                                    <a href="{% url 'comunidad_list' %}" class="nav-link">Panel</a>
+                                </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="nav-item">
+                                <a href="{% url 'login' %}" class="nav-link">Iniciar Sesión</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="{% url 'register' %}" class="nav-link">Regístrate</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Asegúrate de incluir el script de Bootstrap para dropdowns -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/5.1.0/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

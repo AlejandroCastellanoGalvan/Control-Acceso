@@ -1,0 +1,87 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+
+    <div class="container-fluid">
+
+            <div class="d-flex align-items-center gap-2 my-3 flex-wrap">
+            {% if user.is_authenticated %}
+            {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' or user_profile.nivel_usuario == 'Gestor Avanzado' %}
+            <a href="{% url 'permisos_tipousuario_create' %}?{{ request.GET.urlencode }}" class="btn btn-primary">
+                <i class="fa fa-user-plus"></i> Crear Nuevo Permiso
+            </a>
+            {% endif %}
+            {% endif %}
+
+            <a href="{% url 'tipo_usuario_list' %}?{{ request.GET.urlencode }}" class="btn btn-secondary">
+                <i class="fa fa-arrow-left"></i> Volver
+            </a>
+
+    </div>
+
+        <form method="get" class="form-inline my-3">
+            <div class="form-group mr-2">
+                <label for="id_comunidad" class="mr-2">Filtrar por Comunidad:</label>
+                <select name="comunidad" id="id_comunidad" class="form-control" onchange="this.form.submit()">
+                    <option value="">-- Seleccionar Comunidad --</option>
+                    {% for comunidad in comunidades_usuario %}
+                        <option value="{{ comunidad.pk }}" {% if request.GET.comunidad == comunidad.pk|stringformat:"s" %}selected{% endif %}>
+                            {{ comunidad }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+        <div class="row">
+            <div class="col-sm-12">
+                <h3>Lista de Permiso de Puertas por Tipo Usuario</h3>
+                <hr>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>Puerta</th>
+                                <th>Horario</th>
+                                <th>Tipo de Usuario</th>
+                                {% if user.is_authenticated %}
+                                {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' or user_profile.nivel_usuario == 'Gestor Avanzado' %}
+                                <th>Acciones</th>
+                                {% endif %}
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for permiso in permisos %}
+                            <tr>
+                                <td>{{ permiso.puerta }}</td>
+                                <td>{{ permiso.horario }}</td>
+                                <td>{{ permiso.tipo_usuario }}</td>
+                                {% if user.is_authenticated %}
+                                {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' or user_profile.nivel_usuario == 'Gestor Avanzado' %}
+                                <td>
+                                    <a href="{% url 'permisos_tipousuario_update' permiso.pk %}?{{ request.GET.urlencode }}" class="btn btn-warning btn-sm">
+                                        <i class="fa fa-edit"></i>
+                                    </a>
+                                    
+                                    <a href="{% url 'permisos_tipousuario_delete' permiso.pk %}?{{ request.GET.urlencode }}" class="btn btn-danger btn-sm">
+                                        <i class="fa fa-trash"></i>
+                                    </a>
+                                </td>
+                                {% endif %}
+                                {% endif %}
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5">No hay permisos disponibles para las comunidades en las que tienes acceso.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <br><br><br>
+    </div>
+</section>
+{% endblock %}

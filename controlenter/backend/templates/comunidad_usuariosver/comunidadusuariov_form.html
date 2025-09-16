@@ -1,0 +1,30 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block title %}{% if object %}Editar Usuario a Comunidad{% else %}Añadir Usuario a Comunidad{% endif %}{% endblock %}
+
+{% block content %}
+    <div class="container mt-5">
+        <button type="button" class="btn btn-secondary mb-3" onclick="window.history.back()">
+            <i class="fa fa-arrow-left"></i> Volver
+        </button>
+        
+        <h1 class="mb-4">{% if object %}Editar Usuario a Comunidad{% else %}Añadir Usuario a Comunidad{% endif %}</h1>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="id_usuario">Usuario</label>
+                    {{ form.usuario|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_comunidad">Comunidad</label>
+                    {{ form.comunidad|add_class:"form-control" }}
+                </div>
+            </div>
+            <br>
+            <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+        </form>
+        <br>
+    </div>
+{% endblock %}

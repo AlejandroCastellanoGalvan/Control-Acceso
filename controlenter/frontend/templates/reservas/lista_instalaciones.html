@@ -1,0 +1,480 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    /* Variables para consistencia - Paleta Verde */
+    :root {
+        --primary-color: #388e3c;
+        --primary-dark: #2e7d32;
+        --primary-light: #66bb6a;
+        --primary-gradient: linear-gradient(135deg, #388e3c 0%, #2e7d32 100%);
+        --secondary-gradient: linear-gradient(135deg, #4caf50 0%, #388e3c 100%);
+        --success-gradient: linear-gradient(135deg, #4caf50 0%, #388e3c 100%);
+        --accent-gradient: linear-gradient(135deg, #81c784 0%, #66bb6a 100%);
+        --card-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        --card-shadow-hover: 0 15px 30px rgba(0, 0, 0, 0.15);
+        --card-shadow-green: 0 8px 16px rgba(56, 142, 60, 0.3);
+        --card-shadow-green-hover: 0 6px 16px rgba(56, 142, 60, 0.4);
+        --border-radius: 12px;
+        --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Estilos generales */
+    .container-fluid{
+        min-height: 93.5vh;
+        background: linear-gradient(135deg, #f1f8e9 0%, #e8f5e8 100%);
+    }
+
+    .section-header {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 2rem;
+        border-radius: var(--border-radius);
+        margin-bottom: 2rem;
+        box-shadow: var(--card-shadow);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .section-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="white" opacity="0.1"/><circle cx="75" cy="75" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+        pointer-events: none;
+    }
+
+    .section-title {
+        font-weight: 700;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        font-size: 2rem;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        position: relative;
+        z-index: 1;
+    }
+
+    .section-title i {
+        font-size: 2.2rem;
+    }
+
+    .section-subtitle {
+        margin: 0.5rem 0 0 0;
+        opacity: 0.9;
+        font-size: 1.1rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Tarjetas de instalaciones */
+    .instalaciones-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    .instalacion-card {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        transition: var(--transition);
+        position: relative;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .instalacion-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--card-shadow-hover);
+    }
+
+    .instalacion-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--secondary-gradient);
+    }
+
+    .instalacion-card-body {
+        padding: 2rem;
+        text-align: center;
+    }
+
+    .instalacion-icon {
+        width: 80px;
+        height: 80px;
+        background: var(--primary-gradient);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        color: white;
+        font-size: 2rem;
+        box-shadow: var(--card-shadow-green);
+    }
+
+    .instalacion-title {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 1.5rem;
+    }
+
+    .btn-calendario {
+        background: var(--success-gradient);
+        color: white;
+        border: none;
+        padding: 0.8rem 2rem;
+        border-radius: 50px;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: var(--transition);
+        box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+    }
+
+    .btn-calendario:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--card-shadow-green-hover);
+        color: white;
+        text-decoration: none;
+    }
+
+    /* Mensaje vacío para instalaciones */
+    .empty-instalaciones {
+        text-align: center;
+        padding: 3rem;
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--card-shadow);
+        margin-bottom: 3rem;
+    }
+
+    .empty-instalaciones i {
+        font-size: 4rem;
+        color: #c8e6c9;
+        margin-bottom: 1rem;
+    }
+
+    .empty-instalaciones p {
+        font-size: 1.2rem;
+        color: #6b7280;
+        margin: 0;
+    }
+
+    /* Sección de reservas */
+    .reservas-section {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .reservas-header {
+        background: linear-gradient(135deg, #f1f8e9 0%, #e8f5e8 100%);
+        padding: 1.5rem 2rem;
+        border-bottom: 2px solid #c8e6c9;
+    }
+
+    .reservas-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .reservas-title i {
+        color: var(--primary-color);
+    }
+
+    /* Tabla de reservas */
+    .reservas-table-container {
+        overflow-x: auto;
+    }
+
+    .reservas-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .reservas-table th {
+        background: #f9fafb;
+        color: #374151;
+        font-weight: 600;
+        padding: 1.2rem;
+        text-align: left;
+        border-bottom: 2px solid #e8f5e8;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+    .reservas-table td {
+        padding: 1.2rem;
+        border-bottom: 1px solid #f1f8e9;
+        vertical-align: middle;
+    }
+
+    .reservas-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .reservas-table tr:hover {
+        background-color: #f1f8e9;
+    }
+
+    .instalacion-name {
+        font-weight: 600;
+        color: var(--primary-color);
+    }
+
+    .fecha-badge {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 0.4rem 0.8rem;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    .hora-badge {
+        background: #e8f5e8;
+        color: var(--primary-dark);
+        padding: 0.3rem 0.6rem;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        margin: 0.1rem;
+        display: inline-block;
+        border: 1px solid #c8e6c9;
+    }
+
+    /* Mensaje vacío para reservas */
+    .empty-reservas {
+        text-align: center;
+        padding: 3rem;
+        color: #6b7280;
+    }
+
+    .empty-reservas i {
+        font-size: 3rem;
+        color: #c8e6c9;
+        margin-bottom: 1rem;
+        display: block;
+    }
+
+    .empty-reservas p {
+        font-size: 1.1rem;
+        margin: 0;
+    }
+
+    /* Animaciones */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateX(-20px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+
+    .section-header {
+        animation: fadeIn 0.6s ease-out;
+    }
+
+    .instalacion-card {
+        animation: fadeIn 0.6s ease-out;
+    }
+
+    .instalacion-card:nth-child(1) { animation-delay: 0.1s; }
+    .instalacion-card:nth-child(2) { animation-delay: 0.2s; }
+    .instalacion-card:nth-child(3) { animation-delay: 0.3s; }
+    .instalacion-card:nth-child(4) { animation-delay: 0.4s; }
+
+    .reservas-section {
+        animation: slideIn 0.6s ease-out 0.3s both;
+    }
+
+    /* Estados adicionales con verde */
+    .status-active {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .status-pending {
+        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+        color: white;
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .reservas-container {
+            padding: 1rem 0;
+        }
+        
+        .section-header {
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+        }
+        
+        .instalaciones-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        
+        .instalacion-card-body {
+            padding: 1.5rem;
+        }
+        
+        .reservas-table th,
+        .reservas-table td {
+            padding: 0.8rem;
+            font-size: 0.9rem;
+        }
+        
+        .reservas-header {
+            padding: 1rem 1.5rem;
+        }
+        
+        .reservas-title {
+            font-size: 1.2rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .section-title {
+            flex-direction: column;
+            text-align: center;
+            gap: 0.5rem;
+        }
+        
+        .instalacion-icon {
+            width: 60px;
+            height: 60px;
+            font-size: 1.5rem;
+        }
+        
+        .instalacion-title {
+            font-size: 1.2rem;
+        }
+    }
+</style>
+
+<div class="reservas-container">
+    <div class="container">
+        <!-- Header principal -->
+         <br><br>
+        <div class="section-header">
+            <h1 class="section-title">
+                <i class="fas fa-calendar-check"></i>
+                <span>Reservas de Instalaciones</span>
+            </h1>
+            <p class="section-subtitle">Gestiona tus reservas y consulta la disponibilidad de nuestras instalaciones</p>
+        </div>
+
+        <!-- Grid de instalaciones -->
+        {% if instalaciones %}
+        <div class="instalaciones-grid">
+            {% for instalacion in instalaciones %}
+            <div class="instalacion-card">
+                <div class="instalacion-card-body">
+                    <div class="instalacion-icon">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <h3 class="instalacion-title">{{ instalacion.nombre }}</h3>
+                    <a href="{% url 'calendario_instalacion' instalacion.id %}" class="btn-calendario">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>Ver Calendario</span>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-instalaciones">
+            <i class="fas fa-building"></i>
+            <p>No tienes instalaciones disponibles en este momento.</p>
+        </div>
+        {% endif %}
+
+        <!-- Sección de reservas activas -->
+        <div class="reservas-section">
+            <div class="reservas-header">
+                <h2 class="reservas-title">
+                    <i class="fas fa-list-alt"></i>
+                    <span>Mis Reservas Activas</span>
+                </h2>
+            </div>
+
+            {% if reservas %}
+            <div class="reservas-table-container">
+                <table class="reservas-table">
+                    <thead>
+                        <tr>
+                            <th>Instalación</th>
+                            <th>Fecha</th>
+                            <th>Hora Inicio</th>
+                            <th>Hora Fin</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reserva in reservas %}
+                        <tr>
+                            <td>
+                                <span class="instalacion-name">{{ reserva.instalaciones.nombre }}</span>
+                            </td>
+                            <td>
+                                <span class="fecha-badge">{{ reserva.fecha_inicio|date:"d/m/Y" }}</span>
+                            </td>
+                            <td>
+                                <span class="hora-badge">{{ reserva.fecha_inicio|date:"H:i" }}</span>
+                            </td>
+                            <td>
+                                <span class="hora-badge">{{ reserva.fecha_fin|date:"H:i" }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-reservas">
+                <i class="fas fa-calendar-times"></i>
+                <p>No tienes reservas activas en este momento.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

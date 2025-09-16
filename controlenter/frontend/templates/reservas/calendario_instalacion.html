@@ -1,0 +1,330 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">🗓️ Calendario de {{ instalacion.nombre }}</h2>
+    <div id="loading-spinner" class="spinner-overlay">
+        <div class="spinner-border text-primary" role="status" style="width: 5rem; height: 5rem;">
+          <span class="visually-hidden">Cargando...</span>
+        </div>
+    </div>
+    <!-- Calendario -->
+    <div id="calendar" class="shadow p-3 mb-5 bg-white rounded" style="display: none;"></div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 2000">
+        <div id="toastHorario" class="toast align-items-center text-bg-warning border-0 toast-grande" role="alert" aria-live="assertive" aria-atomic="true">
+          <div class="d-flex">
+            <div class="toast-body fw-bold fs-5" id="toastMensaje">Mensaje</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+          </div>
+        </div>
+      </div>
+
+
+</div>
+
+<!-- FullCalendar CSS y JS -->
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+
+<style>
+    /* Mejora visual */
+    #calendar {
+        background-color: #fff;
+        border-radius: 8px;
+        overflow: hidden;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .fc .fc-toolbar-title {
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+    .toast-grande {
+        min-width: 350px;
+        max-width: 500px;
+        font-size: 1.2rem;
+        padding: 1rem 1.25rem;
+    }
+
+    .spinner-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+
+    .fc-button {
+        background-color: #007bff;
+        border: none;
+        color: white;
+        border-radius: 4px;
+        padding: 4px 10px;
+    }
+
+    .fc-button:hover {
+        background-color: #0056b3;
+    }
+
+    .fc-day-today {
+        background-color: #f8f9fa !important;
+    }
+
+    .fc-col-header-cell-cushion {
+        color: #007bff;
+        font-weight: 600;
+        text-decoration: none;
+    }
+    .fc-timegrid-slot {
+    height: 40px !important;  /* Fuerza el tamaño de las ranuras */
+    }
+
+    @media (max-width: 768px) {
+    #calendar {
+        font-size: 0.75rem;
+        padding: 0 !important;
+    }
+
+    .fc .fc-toolbar-title {
+        font-size: 1.1rem;
+    }
+
+    .fc-button {
+        font-size: 0.75rem;
+        padding: 2px 6px;
+    }
+
+    .fc-timegrid-slot-label,
+    .fc-timegrid-axis {
+        font-size: 0.7rem;
+    }
+
+    .fc-header-toolbar .fc-toolbar-chunk:first-child {
+        display: flex;
+        gap: 6px;
+    }
+
+        .fc-toolbar-title {
+        font-size: 1rem !important;  /* Tamaño más pequeño para móviles */
+        line-height: 1.2;
+    }
+}
+
+
+</style>
+
+<script>
+    const horarios = JSON.parse('{{ horarios_json|escapejs }}');
+    const maxReservasDia = {{ max_reservas_dia }};
+
+    function mostrarToast(mensaje) {
+        document.getElementById('toastMensaje').textContent = mensaje;
+        const toast = new bootstrap.Toast(document.getElementById('toastHorario'));
+        toast.show();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const calendarEl = document.getElementById('calendar');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const currentUserId = {{ request.user.id }};
+
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            locale: 'es',
+            buttonText: {
+                today: 'Hoy',
+                month: 'Mes',
+                week: 'Semana',
+                day: 'Día',
+                list: 'Agenda'
+            },
+            loading: function (isLoading) {
+                calendarEl.style.display = isLoading ? 'none' : 'block';
+                loadingSpinner.style.display = isLoading ? 'flex' : 'none';
+            },
+            allDayText: 'Todo el día',
+            firstDay: 1,
+            initialView: window.innerWidth < 768 ? 'timeGridDay' : 'timeGridWeek',
+            height: 'auto',
+            slotMinTime: "07:00:00",
+            slotMaxTime: "23:00:00",
+            slotDuration: "01:00:00",
+            snapDuration: "01:00:00",
+            slotLabelInterval: "01:00:00",
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'timeGridDay,timeGridWeek,dayGridMonth'
+            },
+
+            dateClick: function (info) {
+
+                    // ✅ NO PERMITIR RESERVAR EN VISTA MENSUAL
+                if (calendar.view.type === 'dayGridMonth') {
+                    mostrarToast('No puedes hacer reservas desde la vista mensual.');
+                    return;
+                }
+
+                const now = new Date();
+                const clicked = new Date(info.date);
+
+                // calculamos la hora de fin sumando 1h (o el slot que uses)
+                const horaFinDate = new Date(clicked.getTime() + 60 * 60 * 1000);
+
+                // si la reserva termina en el pasado, la bloqueamos
+                if (horaFinDate <= now) {
+                    mostrarToast('No puedes hacer una reserva en el pasado.');
+                    return;
+                }
+
+                const diaSemana = clicked.toLocaleDateString('es-ES', { weekday: 'long' }).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, '');
+                const horaInicio = clicked.toTimeString().slice(0, 5);
+                const horaFin = horaFinDate.toTimeString().slice(0, 5);
+                const horarioDia = horarios[diaSemana];
+
+                if (horarioDia && horarioDia.length === 4) {
+                    const [desde1, hasta1, desde2, hasta2] = horarioDia;
+
+                    const franja1Valida = desde1 !== '00:00' && hasta1 !== '00:00';
+                    const franja2Valida = desde2 !== '00:00' && hasta2 !== '00:00';
+
+                    const dentroDeFranja1 = franja1Valida && horaInicio >= desde1 && horaFin <= hasta1;
+                    const dentroDeFranja2 = franja2Valida && horaInicio >= desde2 && horaFin <= hasta2;
+
+                    if ((!franja1Valida && !franja2Valida) || (!dentroDeFranja1 && !dentroDeFranja2)) {
+                        let mensaje = `La instalación solo está disponible los ${diaSemana} `;
+                        if (franja1Valida) {
+                            mensaje += `de ${desde1} a ${hasta1}`;
+                        }
+                        if (franja2Valida) {
+                            mensaje += `${franja1Valida ? ' y de ' : 'de '}${desde2} a ${hasta2}`;
+                        }
+                        mostrarToast(mensaje + '.');
+                        return;
+                    }
+                }
+
+                function formatLocalDate(date) {
+                    return date.getFullYear() + '-' +
+                        String(date.getMonth() + 1).padStart(2, '0') + '-' +
+                        String(date.getDate()).padStart(2, '0') + 'T' +
+                        String(date.getHours()).padStart(2, '0') + ':' +
+                        String(date.getMinutes()).padStart(2, '0') + ':00';
+                }
+
+                // NUEVO: calculamos diferencia en minutos
+                const diffMs  = clicked - now;
+                const diffMin = diffMs / 1000 / 60;
+
+
+                let confirmMsg = `¿Crear reserva de ${horaInicio} a ${horaFin}?`;
+                // Si la reserva empieza en el pasado (diffMin < 0) 
+                // o en menos de 30 min para el futuro, añadimos advertencia:
+                if (diffMin < 0 || diffMin <= 30) {
+                    confirmMsg += ' Si realizas esta reserva no podrás eliminarla.';
+                }
+
+                if (confirm(confirmMsg)) {
+                    fetch('/frontend/eventos-crear/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': '{{ csrf_token }}'
+                        },
+                        body: JSON.stringify({
+                            title: 'Reservado',
+                            start: formatLocalDate(clicked),
+                            end: formatLocalDate(horaFinDate),
+                            instalacion_id: "{{ instalacion.id }}",
+                            usuario_id: currentUserId  // ✅ AÑADIDO AQUÍ
+
+                        })
+                    })
+                        .then(async response => {
+                            const data = await response.json();
+                            if (!response.ok) {
+                                mostrarToast(data.message || 'No se pudo crear la reserva.');
+                            } else if (data.success) {
+                                calendar.refetchEvents();
+                            }
+                        })
+                        .catch(() => {
+                            mostrarToast('Error al crear la reserva.');
+                        });
+                }
+            },
+
+            eventClick: function (info) {
+                if (calendar.view.type === 'dayGridMonth') return;
+
+                const usuarioId = info.event.extendedProps.usuario_id;
+                if (usuarioId !== currentUserId) {
+                    mostrarToast('No puedes eliminar reservas de otros usuarios.');
+                    return;
+                }
+
+                if (confirm(`¿Quieres eliminar tu reserva "${info.event.title}"?`)) {
+                    fetch(`/frontend/eventos-eliminar/${info.event.id}/`, {
+                        method: 'DELETE',
+                        headers: {
+                            'X-CSRFToken': '{{ csrf_token }}'
+                        }
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                info.event.remove();
+                            } else {
+                                mostrarToast(data.message || "No se pudo eliminar el evento.");
+                            }
+                        })
+                        .catch(() => {
+                            mostrarToast("Error al procesar la solicitud.");
+                        });
+                }
+            },
+
+            windowResize: function () {
+                calendar.updateSize();
+            },
+
+            events: {
+                url: '/frontend/eventos-json/{{ instalacion.id }}/',
+                method: 'GET',
+                success: function (events) {
+                    if (calendar.view.type === 'dayGridMonth') {
+                        return events.filter(event => event.usuario_id === currentUserId);
+                    }
+                    return events;
+                }
+            },
+
+            eventDidMount: function (info) {
+                const usuarioId = info.event.extendedProps.usuario_id;
+                const viewType = calendar.view.type;
+
+                if (viewType === 'dayGridMonth') info.el.style.color = 'white';
+                if (usuarioId === currentUserId) {
+                    info.el.style.backgroundColor = '#007bff';
+                    info.el.style.borderColor = '#007bff';
+                } else {
+                    info.el.style.backgroundColor = '#dc3545';
+                    info.el.style.borderColor = '#dc3545';
+                }
+            },
+
+            datesSet: function () {
+                calendar.refetchEvents();
+            }
+        });
+
+        calendar.render();
+    });
+</script>
+
+
+{% endblock %}

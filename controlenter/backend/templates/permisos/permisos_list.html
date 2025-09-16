@@ -1,0 +1,57 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+    <div class="container-fluid">
+        <a href="{% url 'permisos_create' %}" class="btn btn-primary my-3">
+            <i class="fa fa-plus"></i> Crear Permiso
+        </a>
+        <div class="row">
+            <div class="col-sm-12">
+                <h3>Gestión de Permisos</h3>
+                <hr>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>PUERTA</th>
+                                <th>LLAVE</th>
+                                <th>HORA DESDE 1</th>
+                                <th>HORA HASTA 1</th>
+                                <th>HORA DESDE 2</th>
+                                <th>HORA HASTA 2</th>
+                                <th>FECHA DESDE</th>
+                                <th>FECHA HASTA</th>
+                                <th>ACCIONES</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for permiso in permisos %}
+                            <tr>
+                                <td>{{ permiso.puerta }}</td>
+                                <td>{{ permiso.llave }}</td>
+                                <td>{{ permiso.hora_desde_1 }}</td>
+                                <td>{{ permiso.hora_hasta_1 }}</td>
+                                <td>{{ permiso.hora_desde_2 }}</td>
+                                <td>{{ permiso.hora_hasta_2 }}</td>
+                                <td>{{ permiso.fecha_desde }}</td>
+                                <td>{{ permiso.fecha_hasta }}</td>
+                                <td>
+                                    <a href="{% url 'permisos_update' permiso.pk %}" class="btn btn-warning btn-sm">
+                                        <i class="fa fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'permisos_delete' permiso.pk %}" class="btn btn-danger btn-sm">
+                                        <i class="fa fa-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <br><br><br>
+    </div>
+</section>
+{% endblock %}

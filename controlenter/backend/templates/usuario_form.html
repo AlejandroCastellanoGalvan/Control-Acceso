@@ -1,0 +1,72 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block title %}{% if object %}Editar Perfil{% else %}Crear Perfil{% endif %}{% endblock %}
+
+{% block content %}
+    <div class="container mt-5">
+        <h1 class="mb-4">{% if object %}Editar Perfil{% else %}Crear Perfil{% endif %}</h1>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="id_username">Nombre de Usuario</label>
+                    {{ user_form.username|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_password">Contraseña</label>
+                    {{ user_form.password|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_email">Email</label>
+                    {{ user_form.email|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_first_name">Nombre</label>
+                    {{ user_form.first_name|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_last_name">Apellido</label>
+                    {{ user_form.last_name|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_is_staff">Es Staff</label>
+                    {{ user_form.is_staff|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_is_superuser">Es Superusuario</label>
+                    {{ user_form.is_superuser|add_class:"form-control" }}
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="id_nombre">Nombre del Perfil</label>
+                    {{ perfil_form.nombre|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_email">Email</label>
+                    {{ perfil_form.email|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_tipousuario">Tipo de Usuario</label>
+                    {{ perfil_form.tipousuario|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_is_active">Activo</label>
+                    {{ perfil_form.is_active|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_is_staff">Es Staff</label>
+                    {{ perfil_form.is_staff|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_is_superuser">Es Superusuario</label>
+                    {{ perfil_form.is_superuser|add_class:"form-control" }}
+                </div>
+            </div>
+            <br>
+            <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+        </form>
+        <br>
+    </div>
+{% endblock %}

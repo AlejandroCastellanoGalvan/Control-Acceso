@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<div class="container mt-5">
+    <h1>Bienvenido {{ user.get_full_name }}</h1>
+
+    <div class="row">
+        <!-- Resumen de Actividades Recientes -->
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h4>Últimas Actividades</h4>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <!-- Ejemplo de ítem de actividad reciente -->
+                        <li>
+                            <strong>Puerta Principal:</strong> 
+                        </li>
+                        <li>
+                            <strong>Solicitud:</strong> 
+                        </li>
+                        <!-- Más ítems de actividad -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estado de Dispositivos -->
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h4>Estado de Dispositivos</h4>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <!-- Ejemplo de estado de dispositivo -->
+                        <li>
+                            <strong>Dispositivo de Acceso:</strong>
+                        </li>
+                        <li>
+                            <strong>Dispositivo de Seguridad:</strong> 
+                        </li>
+                        <!-- Más estados de dispositivos -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Próximos Eventos y Avisos -->
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h4>Próximos Eventos</h4>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <!-- Ejemplo de próximo evento -->
+                        <li>
+                            <strong>Reunión Comunitaria:</strong>
+                        </li>
+                        <li>
+                            <strong>Mantenimiento Programado:</strong> 
+                        </li>
+                        <!-- Más próximos eventos -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Accesos Rápidos -->
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h4>Accesos Rápidos</h4>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        <a href="" class="list-group-item list-group-item-action">
+                            <i class="fa fa-key"></i> Solicitar Nueva Llave
+                        </a>
+                        <a href="" class="list-group-item list-group-item-action">
+                            <i class="fa fa-home"></i> Ver Comunidad
+                        </a>
+                        <a href="" class="list-group-item list-group-item-action">
+                            <i class="fa fa-exclamation-triangle"></i> Reportar Problema
+                        </a>
+                        <!-- Más accesos rápidos -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notificaciones -->
+    <div class="alert alert-warning mt-4" role="alert">
+        <h4 class="alert-heading">Aviso Importante</h4>
+        <p><strong>¡Atención!</strong> La piscina comunitaria estará cerrada por mantenimiento desde el <strong>1 de septiembre</strong> hasta el <strong>3 de septiembre</strong>. Durante este período, no estará disponible para su uso. Pedimos disculpas por cualquier inconveniente y agradecemos su comprensión.</p>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,45 @@
+<h4>Histórico del Dispositivo</h4>
+<table class="table table-bordered table-sm mt-2">
+  <thead class="thead-dark">
+    <tr>
+      <th>Fecha Evento</th>
+      <th>Puerta</th>
+      <th>Usuario</th>
+      <th>Código de Llave</th>
+      <th>Tipo</th>
+      <th>Acción</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for entry in historico %}
+    <tr>
+      <td>{{ entry.fecha_hora_evento|date:"d/m/Y H:i" }}</td>
+      <td>{{ entry.puerta }}</td>
+      <td>{{ entry.usuario }}</td>
+      <td>{{ entry.codigo }}</td>
+      <td>{{ entry.tipo }}</td>
+      <td>
+        <!-- Botón Asignar Código -->
+        <button type="button"
+                class="btn btn-sm btn-primary asignar-codigo"
+                data-codigo="{{ entry.codigo }}"
+                onclick="asignarCodigo('{{ entry.codigo }}')">
+          Asignar Código
+        </button>
+
+        <!-- Botón Asignar Código Hexadecimal -->
+        <button type="button"
+                class="btn btn-sm btn-warning asignar-hex"
+                data-codigo="{{ entry.codigo }}"
+                onclick="asignarCodigoHexadecimal('{{ entry.codigo }}')">
+          Asignar Código Hexadecimal
+        </button>
+      </td>
+    </tr>
+    {% empty %}
+    <tr>
+      <td colspan="6" class="text-center">Sin registros para este dispositivo.</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>

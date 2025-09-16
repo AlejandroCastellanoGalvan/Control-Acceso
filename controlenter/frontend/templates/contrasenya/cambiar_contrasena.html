@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+        /* Estilos generales */
+    .container-fluid{
+        min-height: 100vh;
+        background: linear-gradient(135deg, #f1f8e9 0%, #e8f5e8 100%);
+    }
+
+    
+    /* Estilos para el formulario de cambio de contraseña */
+    .password-change-container {
+        max-width: 600px;
+        margin: 2rem auto;
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+    }
+    
+    .password-change-header {
+        background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        color: white;
+        padding: 2rem;
+        text-align: center;
+        position: relative;
+    }
+    
+    .password-change-header h2 {
+        margin: 0;
+        font-size: 1.8rem;
+        font-weight: 700;
+    }
+    
+    .password-change-header .icon-circle {
+        width: 80px;
+        height: 80px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+    }
+    
+    .password-change-header i {
+        font-size: 2.5rem;
+    }
+    
+    .password-change-body {
+        padding: 2rem;
+    }
+    
+    .form-group {
+        margin-bottom: 1.5rem;
+        position: relative;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: #333;
+        font-size: 0.9rem;
+    }
+    
+    .form-control-custom {
+        width: 100%;
+        padding: 12px 16px;
+        padding-left: 40px;
+        border: 2px solid #e1e5e9;
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: #f8f9fa;
+    }
+    
+    .form-control-custom:focus {
+        outline: none;
+        border-color: #4CAF50;
+        background: white;
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+    }
+    
+    .form-group i {
+        position: absolute;
+        left: 15px;
+        top: 42px;
+        color: #6b7280;
+    }
+    
+    .password-requirements {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        border-left: 4px solid #4CAF50;
+    }
+    
+    .requirement-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 0.5rem;
+        color: #4b5563;
+    }
+    
+    .requirement-item i {
+        margin-right: 8px;
+        color: #4CAF50;
+        font-size: 0.9rem;
+    }
+    
+    .btn-submit {
+        background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        border: none;
+        color: white;
+        padding: 14px 30px;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        width: 100%;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+    }
+    
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(76, 175, 80, 0.4);
+    }
+    
+    .helptext {
+        display: none;
+    }
+    
+    .errorlist {
+        color: #dc3545;
+        padding-left: 0;
+        list-style: none;
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+    }
+    
+    .errorlist li {
+        padding: 0.5rem 0;
+    }
+    
+    /* Animación */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .password-change-container {
+        animation: fadeIn 0.5s ease-out;
+    }
+</style>
+
+<div class="container">
+    <div class="password-change-container">
+        <div class="password-change-header">
+            <div class="icon-circle">
+                <i class="fas fa-key"></i>
+            </div>
+            <h2>Cambiar Contraseña</h2>
+            <p class="mb-0">Actualiza tu contraseña para mantener tu cuenta segura</p>
+        </div>
+        
+        <div class="password-change-body">
+            <form method="post" novalidate>
+                {% csrf_token %}
+                
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {% for error in form.non_field_errors %}
+                    <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <div class="form-group">
+                    <label for="id_old_password">Contraseña actual</label>
+                    <i class="fas fa-lock"></i>
+                    {{ form.old_password.errors }}
+                    <input type="password" name="old_password" autocomplete="current-password" autofocus required id="id_old_password" class="form-control-custom" placeholder="Ingresa tu contraseña actual">
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_new_password1">Contraseña nueva</label>
+                    <i class="fas fa-key"></i>
+                    {{ form.new_password1.errors }}
+                    <input type="password" name="new_password1" autocomplete="new-password" required id="id_new_password1" class="form-control-custom" placeholder="Ingresa tu nueva contraseña">
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_new_password2">Confirmar contraseña</label>
+                    <i class="fas fa-check-circle"></i>
+                    {{ form.new_password2.errors }}
+                    <input type="password" name="new_password2" autocomplete="new-password" required id="id_new_password2" class="form-control-custom" placeholder="Confirma tu nueva contraseña">
+                </div>
+                
+                <div class="password-requirements">
+                    <h5 class="mb-3">Requisitos de contraseña:</h5>
+                    <div class="requirement-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Tu contraseña no puede ser similar a tu información personal</span>
+                    </div>
+                    <div class="requirement-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Tu contraseña debe contener al menos 8 caracteres</span>
+                    </div>
+                    <div class="requirement-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Tu contraseña no puede ser una clave utilizada comúnmente</span>
+                    </div>
+                    <div class="requirement-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Tu contraseña no puede ser completamente numérica</span>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn-submit">
+                    <i class="fas fa-save mr-2"></i> Actualizar Contraseña
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Script para mostrar/ocultar contraseña
+    document.addEventListener('DOMContentLoaded', function() {
+        // Función para crear botón de mostrar/ocultar contraseña
+        function createToggleButton(inputId) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn-toggle-password';
+            button.innerHTML = '<i class="fas fa-eye"></i>';
+            button.style.position = 'absolute';
+            button.style.right = '15px';
+            button.style.top = '42px';
+            button.style.background = 'transparent';
+            button.style.border = 'none';
+            button.style.color = '#6b7280';
+            button.style.cursor = 'pointer';
+            
+            button.addEventListener('click', function() {
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    button.innerHTML = '<i class="fas fa-eye-slash"></i>';
+                } else {
+                    input.type = 'password';
+                    button.innerHTML = '<i class="fas fa-eye"></i>';
+                }
+            });
+            
+            input.parentNode.style.position = 'relative';
+            input.parentNode.appendChild(button);
+        }
+        
+        // Crear botones para cada campo de contraseña
+        createToggleButton('id_old_password');
+        createToggleButton('id_new_password1');
+        createToggleButton('id_new_password2');
+    });
+</script>
+{% endblock %}

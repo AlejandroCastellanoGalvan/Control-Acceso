@@ -1,0 +1,52 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+<div class="container-fluid">
+    <a href="{% url 'viviendausuario_create' %}" class="btn btn-primary my-3">
+        <i class="fa fa-user-plus"></i> Crear ViviendaUsuario
+    </a>
+    <div class="row">
+        <div class="col-sm-12">
+            <h3>Gestión de ViviendaUsuarios</h3>
+            <hr>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead>
+                        <tr>
+                            <th>USUARIO</th>
+                            <th>COMUNIDAD</th>
+                            <th>BLOQUE</th>
+                            <th>VIVIENDA</th>
+                            <th>MASTER</th>
+                            <th>FECHA CREACIÓN</th>
+                            <th>ACCIONES</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for viviendausuario in viviendausuarios %}
+                        <tr>
+                            <td>{{ viviendausuario.usuario.username }}</td>
+                            <td>{{ viviendausuario.comunidad }}</td>
+                            <td>{{ viviendausuario.bloque }}</td>
+                            <td>{{ viviendausuario.vivienda }}</td>
+                            <td>{{ viviendausuario.master|yesno:"Sí,No" }}</td>
+                            <td>{{ viviendausuario.fecha_creacion }}</td>
+                            <td>
+                                <a href="{% url 'viviendausuario_update' viviendausuario.id %}" class="btn btn-warning btn-sm">
+                                    <i class="fa fa-edit"></i>
+                                </a>
+                                <a href="{% url 'viviendausuario_delete' viviendausuario.id %}" class="btn btn-danger btn-sm">
+                                    <i class="fa fa-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+    </div>
+</div>
+<br><br><br>
+</section>
+{% endblock %}

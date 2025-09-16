@@ -1,0 +1,259 @@
+{% extends "sidebar.html" %}
+{% load static %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+    <div class="container-fluid">
+        <div class="d-flex">
+            {% url 'dispositivo_create' as create_url %}
+            <a href="{{ create_url }}{% if comunidad_seleccionada %}?comunidad={{ comunidad_seleccionada }}{% endif %}"
+            class="btn btn-primary my-3">
+            <i class="fa fa-user-plus"></i> Crear Dispositivo
+            </a>
+            {% if mostrar_inactivos %}
+            <a href="{% url 'dispositivo_list' %}?comunidad={{ comunidad_seleccionada }}" class="btn btn-primary my-3 ms-3">
+                Ver dispositivos activos
+            </a>
+            {% else %}
+            <a href="{% url 'dispositivo_list' %}?comunidad={{ comunidad_seleccionada }}&mostrar_inactivos=true" class="btn btn-danger my-3 ms-3">
+                Ver dispositivos inactivos
+            </a>
+            {% endif %}
+        </div>
+
+        {% if messages %}
+            <div class="messages-container mb-4">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                        <i class="fa 
+                            {% if message.tags == 'success' %}fa-check-circle
+                            {% elif message.tags == 'error' %}fa-exclamation-triangle
+                            {% elif message.tags == 'warning' %}fa-exclamation-circle
+                            {% else %}fa-info-circle
+                            {% endif %}"></i>
+                        {{ message }}
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="row">
+            <div class="col-sm-12">
+                <h3>Gestión de Dispositivos</h3>
+                <form method="get" class="form-inline my-3">
+                    <div class="form-group mr-2">
+                        <label for="id_comunidad" class="mr-2">Filtrar por Comunidad:</label>
+                        <select name="comunidad" id="id_comunidad" class="form-control" onchange="this.form.submit()">
+                        {% if comunidades_usuario|length > 1 %}
+                            <option value="" {% if not comunidad_seleccionada %}selected{% endif %}>-- Seleccionar Comunidad --</option>
+                        {% endif %}
+                        {% for c in comunidades_usuario %}
+                            <option value="{{ c.pk }}"
+                                    {% if c.pk|stringformat:"s" == comunidad_seleccionada %}selected{% endif %}>
+                            {{ c }}
+                            </option>
+                        {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group mr-2">
+                        <label for="search" class="mr-2">Buscar:</label>
+                        <div class="input-group">
+                            <input type="text" name="search" id="search" class="form-control" placeholder="Buscar..." value="{{ request.GET.search }}" style="max-width: 300px;">
+                            <div class="input-group-append">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa fa-search"></i> Buscar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+                <hr>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>COMUNIDAD</th>
+                                <th>DISPOSITIVO</th>
+                                <th>NUM SERIE</th>
+                                <th>GATEWAY</th>
+                                <th>PROTOCOLO</th>
+                                <th>IP ADDRESS</th>
+                                <th>PUERTO</th>
+                                <!-- <th>TIMEOUT</th> -->
+                                <!-- <th>FIRMVERSION</th> -->
+                                <th>Nº P.</th>
+                                <th>LECT</th>
+                                <th>DESCRIPCIÓN</th>
+                                <th>PENDIENTE</th>
+                                <th>ACT</th>
+                                <th>ACCIONES</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for dispositivo in dispositivos %}
+                            <tr>
+                                <td>{{ dispositivo.comunidad|default_if_none:""  }}</td>
+                                <td>{{ dispositivo.dispositivo|default_if_none:""  }}</td>
+                                <td>{{ dispositivo.numserie|default_if_none:""  }}</td>
+                                <td>{{ dispositivo.gateway|default_if_none:""  }}</td>
+                                <td>{{ dispositivo.protocolo|default_if_none:""  }}</td>
+                                <td>{{ dispositivo.ipadress|default_if_none:""  }}</td>
+                                <td>{{ dispositivo.puerto|default_if_none:""  }}</td>
+                                <!-- <td>{{ dispositivo.timeout|default_if_none:""  }}</td> -->
+                                <!-- <td>{{ dispositivo.firmversion|default_if_none:""  }}</td> -->
+                                <td>{{ dispositivo.numero_puerta|default_if_none:""  }}</td>
+                                <td>{{ dispositivo.lectores|default_if_none:""  }}</td>
+                                <td>{{ dispositivo.descripcion|default_if_none:""  }}</td>
+                                <td>
+                                    {% if dispositivo.pendientes > 0 %}
+                                        <span class="text-info">Pendiente</span>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if dispositivo.activo %}
+                                        <span style="color: green;">✔️</span>
+                                    {% else %}
+                                        <span style="color: red;">❌</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <!-- Botón Editar -->
+                                    <a href="{% url 'dispositivo_update' dispositivo.pk %}?comunidad={{ comunidad_seleccionada }}{% if mostrar_inactivos %}&mostrar_inactivos=true{% endif %}" 
+                                       class="btn btn-warning btn-sm" title="Editar dispositivo">
+                                        <i class="fa fa-edit"></i>
+                                    </a>
+                                    
+                                    <!-- Botón de histórico -->
+                                    {% if user.is_authenticated %}
+                                        {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' %}
+                                            <button type="button" 
+                                                    class="btn btn-success btn-sm" 
+                                                    title="Traer histórico del dispositivo"
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#confirmHistoricoModal{{ dispositivo.pk }}">
+                                                <i class="fa fa-history"></i>
+                                            </button>
+                                        {% endif %}
+                                    {% endif %}
+                                    
+                                    <!-- Botón Eliminar -->
+                                    <button type="button"
+                                            class="btn btn-danger btn-sm"
+                                            title="Eliminar dispositivo"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#confirmDeleteDispositivoModal{{ dispositivo.pk }}">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+                                    
+                                    <!-- Modal de confirmación para histórico -->
+                                    {% if user.is_authenticated %}
+                                        {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' %}
+                                            <div class="modal fade" id="confirmHistoricoModal{{ dispositivo.pk }}" tabindex="-1" 
+                                                 aria-labelledby="confirmHistoricoLabel{{ dispositivo.pk }}" aria-hidden="true">
+                                                <div class="modal-dialog modal-dialog-centered">
+                                                    <div class="modal-content">
+                                                        <form method="post" action="{% url 'crear_peticion_historico_lista' dispositivo.pk %}?comunidad={{ comunidad_seleccionada }}{% if mostrar_inactivos %}&mostrar_inactivos=true{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.page %}&page={{ request.GET.page }}{% endif %}">
+                                                            {% csrf_token %}
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title" id="confirmHistoricoLabel{{ dispositivo.pk }}">
+                                                                    <i class="fa fa-history text-success"></i> Confirmar lectura de histórico
+                                                                </h5>
+                                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                <div class="text-center">
+                                                                    <i class="fa fa-history fa-3x text-success mb-3"></i>
+                                                                    <p>¿Está seguro de que desea crear una petición para traer el histórico del dispositivo?</p>
+                                                                    <p><strong>{{ dispositivo.dispositivo }}</strong></p>
+                                                                    <small class="text-muted">
+                                                                        <i class="fa fa-info-circle"></i> 
+                                                                        Se creará una petición pendiente que será procesada automáticamente.
+                                                                    </small>
+                                                                </div>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                                                    <i class="fa fa-times"></i> Cancelar
+                                                                </button>
+                                                                <button type="submit" class="btn btn-success">
+                                                                    <i class="fa fa-history"></i> Crear Petición
+                                                                </button>
+                                                            </div>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    {% endif %}
+                                     
+                                    <!-- Modal de confirmación para eliminación -->
+                                    <div class="modal fade" id="confirmDeleteDispositivoModal{{ dispositivo.pk }}" tabindex="-1" 
+                                         aria-labelledby="confirmDeleteDispositivoLabel{{ dispositivo.pk }}" aria-hidden="true">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content">
+                                                <form method="post" action="{% url 'dispositivo_delete' dispositivo.pk %}?comunidad={{ comunidad_seleccionada }}{% if mostrar_inactivos %}&mostrar_inactivos=true{% endif %}">
+                                                    {% csrf_token %}
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title" id="confirmDeleteDispositivoLabel{{ dispositivo.pk }}">
+                                                            <i class="fa fa-exclamation-triangle text-danger"></i> Confirmar eliminación
+                                                        </h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="text-center">
+                                                            <i class="fa fa-trash fa-3x text-danger mb-3"></i>
+                                                            <p>¿Estás seguro de que deseas eliminar el dispositivo?</p>
+                                                            <p><strong>{{ dispositivo.dispositivo }}</strong></p>
+                                                            <small class="text-muted">
+                                                                <i class="fa fa-warning"></i> 
+                                                                Esta acción no se puede deshacer.
+                                                            </small>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                                            <i class="fa fa-times"></i> Cancelar
+                                                        </button>
+                                                        <button type="submit" class="btn btn-danger">
+                                                            <i class="fa fa-trash"></i> Eliminar
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% include "paginacion/paginacion.html" %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    // Auto-ocultar mensajes después de 5 segundos
+    document.addEventListener("DOMContentLoaded", function() {
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(function(alert) {
+            setTimeout(function() {
+                if (alert.classList.contains('show')) {
+                    alert.classList.remove('show');
+                    setTimeout(function() {
+                        alert.remove();
+                    }, 150);
+                }
+            }, 5000);
+        });
+    });
+</script>
+
+{% endblock %}

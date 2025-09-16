@@ -1,0 +1,453 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+    /* Variables para consistencia */
+    :root {
+        --primary-color: #4CAF50;
+        --primary-dark: #45a049;
+        --primary-light: #81c784;
+        --primary-gradient: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        --secondary-gradient: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+        --card-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        --card-shadow-hover: 0 15px 30px rgba(0, 0, 0, 0.15);
+        --border-radius: 12px;
+        --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        
+        /* Estados de bonos */
+        --active-color: #4CAF50;
+        --active-gradient: linear-gradient(135deg, #4CAF50 0%, #388E3C 100%);
+        --pending-color: #FF9800;
+        --pending-gradient: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);
+        --spent-color: #F44336;
+        --spent-gradient: linear-gradient(135deg, #F44336 0%, #D32F2F 100%);
+    }
+
+    /* Estilos generales */
+    .col-sm-12 {
+    background: linear-gradient(135deg, #f1f8e9 0%, #e8f5e8 100%);
+    }
+
+    .section-header {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 1.5rem 2rem;
+        border-radius: var(--border-radius);
+        margin-bottom: 1.5rem;
+        box-shadow: var(--card-shadow);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .section-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="white" opacity="0.1"/><circle cx="75" cy="75" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+        pointer-events: none;
+    }
+
+    .section-title {
+        font-weight: 700;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 1.5rem;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        position: relative;
+        z-index: 1;
+    }
+
+    .section-title i {
+        font-size: 1.8rem;
+    }
+
+    .btn-request {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        padding: 0.6rem 1.2rem;
+        border-radius: 50px;
+        font-weight: 600;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+        position: relative;
+        z-index: 1;
+    }
+
+    .btn-request:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: translateY(-2px);
+        color: white;
+        text-decoration: none;
+    }
+
+    /* Filtros y búsqueda */
+    .filters-container {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--card-shadow);
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .search-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .search-group {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-grow: 1;
+        max-width: 500px;
+    }
+
+    .search-label {
+        font-weight: 600;
+        color: #4b5563;
+        white-space: nowrap;
+    }
+
+    .search-input-group {
+        display: flex;
+        flex-grow: 1;
+    }
+
+    .search-input {
+        flex-grow: 1;
+        padding: 0.6rem 1rem;
+        border: 2px solid #e5e7eb;
+        border-right: none;
+        border-top-left-radius: 8px;
+        border-bottom-left-radius: 8px;
+        transition: var(--transition);
+    }
+
+    .search-input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+    }
+
+    .search-button {
+        background: var(--primary-gradient);
+        color: white;
+        border: none;
+        padding: 0.6rem 1rem;
+        border-top-right-radius: 8px;
+        border-bottom-right-radius: 8px;
+        transition: var(--transition);
+    }
+
+    .search-button:hover {
+        box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3);
+    }
+
+    .toggle-button {
+        background: white;
+        color: var(--primary-color);
+        border: 2px solid var(--primary-color);
+        padding: 0.6rem 1.2rem;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: var(--transition);
+        white-space: nowrap;
+    }
+
+    .toggle-button:hover {
+        background: var(--primary-light);
+        color: white;
+    }
+
+    .toggle-button.active {
+        background: var(--primary-gradient);
+        color: white;
+    }
+
+    /* Tabla de bonos */
+    .bonos-table-container {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        margin-bottom: 3rem;
+    }
+
+    .bonos-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .bonos-table th {
+        background: #f3f4f6;
+        color: #374151;
+        font-weight: 600;
+        padding: 1rem;
+        text-align: left;
+        border-bottom: 2px solid #e5e7eb;
+    }
+
+    .bonos-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #f3f4f6;
+        vertical-align: middle;
+    }
+
+    .bonos-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .bonos-table tr:hover {
+        background-color: #f9fafb;
+    }
+
+    /* Estados de bonos */
+    .estado-badge {
+        display: inline-block;
+        padding: 0.4rem 1rem;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-align: center;
+        min-width: 100px;
+    }
+
+    .estado-activo {
+        background: var(--active-gradient);
+        color: white;
+    }
+
+    .estado-pedido {
+        background: var(--pending-gradient);
+        color: white;
+    }
+
+    .estado-gastado {
+        background: var(--spent-gradient);
+        color: white;
+    }
+
+    /* Mensaje vacío */
+    .empty-message {
+        text-align: center;
+        padding: 3rem 0;
+        color: #6b7280;
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--card-shadow);
+        margin-bottom: 3rem;
+    }
+
+    .empty-message i {
+        font-size: 3rem;
+        color: #d1d5db;
+        margin-bottom: 1rem;
+        display: block;
+    }
+
+    .empty-message p {
+        font-size: 1.1rem;
+        margin: 0;
+    }
+
+    /* Animaciones */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header, .filters-container, .bonos-table-container, .empty-message {
+        animation: fadeIn 0.5s ease-out;
+    }
+
+    .filters-container {
+        animation-delay: 0.1s;
+    }
+
+    .bonos-table-container {
+        animation-delay: 0.2s;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .section-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1.25rem;
+        }
+        
+        .btn-request {
+            align-self: flex-start;
+        }
+        
+        .search-form {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        
+        .search-group {
+            max-width: 100%;
+        }
+        
+        .toggle-button {
+            width: 100%;
+            text-align: center;
+        }
+        
+        .bonos-table {
+            display: block;
+            overflow-x: auto;
+        }
+    }
+</style>
+
+<div class="bonos-container">
+    <div class="container">
+        <!-- Sección de Bonos de Cantidad -->
+         <br><br>
+        <div class="section-header">
+            <h2 class="section-title">
+                <i class="fas fa-ticket-alt"></i>
+                <span>Mis Bonos de Cantidad</span>
+            </h2>
+            <a href="{% url 'bono_request' %}" class="btn-request">
+                <i class="fas fa-plus"></i>
+                <span>Solicitar Bono</span>
+            </a>
+        </div>
+
+        <!-- Filtros y búsqueda -->
+        <div class="filters-container">
+            <form method="get" class="search-form">
+                <div class="search-group">
+                        <div class="search-input-group">
+                        <input type="text" name="search" id="search" class="search-input" placeholder="Buscar por instalación..." value="{{ search }}">
+                        <button type="submit" class="search-button">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <input type="hidden" name="ver_gastados" value="{% if ver_gastados %}0{% else %}1{% endif %}">
+                    <button type="submit" class="toggle-button {% if ver_gastados %}active{% endif %}">
+                        {% if ver_gastados %}
+                            <i class="fas fa-eye-slash"></i> Ocultar Bonos Gastados
+                        {% else %}
+                            <i class="fas fa-eye"></i> Ver Bonos Gastados
+                        {% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tabla de Bonos de Cantidad -->
+        {% if bonos_cantidad %}
+        <div class="bonos-table-container">
+            <table class="bonos-table">
+                <thead>
+                    <tr>
+                        <th>Instalación</th>
+                        <th>Estado</th>
+                        <th>Cantidad Pedida</th>
+                        <th>Cantidad Gastada</th>
+                        <th>Fecha de Caducidad</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bono in bonos_cantidad %}
+                    <tr>
+                        <td><strong>{{ bono.instalacion }}</strong></td>
+                        <td>
+                            <span class="estado-badge 
+                                {% if bono.estado == 'Activo' %}estado-activo
+                                {% elif bono.estado == 'Pedido' %}estado-pedido
+                                {% elif bono.estado == 'Gastado' %}estado-gastado{% endif %}">
+                                {{ bono.estado }}
+                            </span>
+                        </td>
+                        <td>{{ bono.cantidad_pedida }}</td>
+                        <td>{{ bono.cantidad_gastada|default:"0" }}</td>
+                        <td>{{ bono.fecha_caducidad|date:"d/m/Y"|default:"-" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-message">
+            <i class="fas fa-ticket-alt"></i>
+            <p>No hay bonos de cantidad disponibles.</p>
+        </div>
+        {% endif %}
+
+        <!-- Sección de Bonos de Fecha -->
+        <div class="section-header">
+            <h2 class="section-title">
+                <i class="fas fa-calendar-alt"></i>
+                <span>Mis Bonos de Fecha</span>
+            </h2>
+            <a href="{% url 'bono_fecha_request' %}" class="btn-request">
+                <i class="fas fa-plus"></i>
+                <span>Solicitar Bono</span>
+            </a>
+        </div>
+
+        <!-- Tabla de Bonos de Fecha -->
+        {% if bonos_fecha %}
+        <div class="bonos-table-container">
+            <table class="bonos-table">
+                <thead>
+                    <tr>
+                        <th>Instalación</th>
+                        <th>Estado</th>
+                        <th>Fecha Inicio</th>
+                        <th>Días</th>
+                        <th>Fecha de Caducidad</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bono in bonos_fecha %}
+                    <tr>
+                        <td><strong>{{ bono.instalacion }}</strong></td>
+                        <td>
+                            <span class="estado-badge 
+                                {% if bono.estado == 'Activo' %}estado-activo
+                                {% elif bono.estado == 'Pedido' %}estado-pedido
+                                {% elif bono.estado == 'Gastado' %}estado-gastado{% endif %}">
+                                {{ bono.estado }}
+                            </span>
+                        </td>
+                        <td>{{ bono.fecha_inicio|date:"d/m/Y" }}</td>
+                        <td>{{ bono.dias }}</td>
+                        <td>{{ bono.fecha_caducidad|date:"d/m/Y" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-message">
+            <i class="fas fa-calendar-alt"></i>
+            <p>No hay bonos de fecha disponibles.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,254 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block content %}
+<div class="container mt-5">
+
+    <a href="{% url 'bono_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="btn btn-secondary mb-3">
+        <i class="fa fa-arrow-left"></i> Volver
+        </a>
+
+    <h1 class="mb-4">
+        {% block title %}
+        {% if object %}
+            Editar Bono Cantidad
+        {% else %}
+            Crear Bono Cantidad
+        {% endif %}
+        {% endblock %}
+    </h1>
+
+    <!-- Filtro de Comunidad -->
+    <div class="form-group col-md-6">
+        <label for="comunidad_select">Comunidad</label>
+        <select name="comunidad" id="comunidad_select" class="form-control" required {% if object %}disabled{% endif %}>
+            <option value="">Seleccione una comunidad</option>
+            {% for comunidad in comunidades_usuario %}
+            <option value="{{ comunidad.id }}" {% if request.GET.comunidad == comunidad.id|stringformat:"s" %}selected{% endif %}>
+                {{ comunidad.comunidad }}
+            </option>            {% endfor %}
+        </select>
+    </div>
+
+    <form method="post" id="bono-form">
+        {% csrf_token %}
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="id_instalacion">Instalación</label>
+                <select id="id_instalacion" name="instalacion" class="form-control" required {% if object %}disabled{% endif %}>
+                    <option value="">Seleccione una instalación</option>
+                    <!-- Opciones serán llenadas por JavaScript -->
+                </select>
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_horario">Horario</label>
+                <select name="horario" id="id_horario" class="form-control" required {% if object %}disabled{% endif %}>
+                    <option value="">-- Seleccionar Horario --</option>
+                </select>
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_user">Usuario</label>
+                <select id="id_user" name="user" class="form-control" required {% if object %}disabled{% endif %}>
+                    <option value="">Seleccione un usuario</option>
+                    <!-- Opciones serán llenadas por JavaScript -->
+                </select>
+                <div id="messageContainer" class="text-danger" style="display: none; font-size: small;">
+                    Ya existe un bono de fecha para este usuario en esta instalación. Recuerde que el bono de cantidad que va a crear tiene preferencia sobre el bono de fecha existente.
+                </div>
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_estado">Estado</label>
+                {{ form.estado|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_cantidad_pedida">Cantidad Pedida</label>
+                {{ form.cantidad_pedida|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_cantidad_gastada">Cantidad Gastada</label>
+                {{ form.cantidad_gastada|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="id_nocaduca" name="nocaduca" {% if form.nocaduca.value %}checked{% endif %}>
+                    <label class="form-check-label" for="id_nocaduca">¿Este bono tiene fecha de caducidad?</label>
+                </div>
+            </div>
+            <div class="form-group col-md-6" id="fecha_caducidad_group">
+                <label for="id_fecha_caducidad">Fecha de Caducidad</label>
+                {{ form.fecha_caducidad|add_class:"form-control" }}
+            </div>
+
+            {% if object %}
+            <div class="form-group col-md-6"> 
+                <div class="form-check">
+                    <label class="form-check-label" for="id_activado">¿Este bono está activado?</label>
+                    <input type="checkbox" class="form-check-input" id="id_activado" name="activado" disabled {% if object.activado %}checked{% endif %}>
+                </div>
+                {% if object.activado and object.fecha_activacion %}
+                    <small class="text-muted">Fecha de activación: {{ object.fecha_activacion|date:"d/m/Y H:i" }}</small>
+                {% else %}
+                    <small class="text-muted">Este bono no ha sido activado aún.</small>
+                {% endif %}
+            </div>
+            {% endif %}
+
+
+            {% if object %}
+
+            {% endif %}
+        </div>
+        <br>
+        <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const comunidadSelect = document.getElementById('comunidad_select');
+        const instalacionSelect = document.getElementById('id_instalacion');
+        const userSelect = document.getElementById('id_user');
+        const horarioSelect = document.getElementById('id_horario');
+        const nocaducaCheckbox = document.getElementById('id_nocaduca');
+        const fechaCaducidadGroup = document.getElementById('fecha_caducidad_group');
+        const fechaCaducidadInput = document.getElementById('id_fecha_caducidad');
+
+        // Función para mostrar u ocultar el campo de fecha de caducidad
+        function toggleFechaCaducidad() {
+            if (nocaducaCheckbox.checked) {
+                fechaCaducidadGroup.style.display = 'block';
+                fechaCaducidadInput.disabled = false;
+            } else {
+                fechaCaducidadGroup.style.display = 'none';
+                fechaCaducidadInput.disabled = true;
+                fechaCaducidadInput.value = ''; // Limpiar el valor
+            }
+        }
+
+        // Inicializar la visibilidad al cargar la página
+        toggleFechaCaducidad();
+
+        // Event listener para el checkbox nocaduca
+        nocaducaCheckbox.addEventListener('change', toggleFechaCaducidad);
+
+        // Inicializar opciones si estamos editando (modo edición)
+        // Variables globales para mantener selección previa
+        {% if object %}
+            const selectedInstalacion = "{{ object.instalacion.id }}";
+            const selectedUser = "{{ object.user.id }}";
+            const selectedHorario = "{{ object.horario.id }}";
+        {% else %}
+            const selectedInstalacion = null;
+            const selectedUser = null;
+            const selectedHorario = null;
+        {% endif %}
+
+        // Si ya hay comunidad, disparar la carga automática
+        if (comunidadSelect.value) {
+            comunidadSelect.dispatchEvent(new Event('change'));
+        }
+
+        // Event listener para el cambio de comunidad
+        comunidadSelect.addEventListener('change', function() {
+            const comunidadId = comunidadSelect.value;
+
+            if (comunidadId) {
+                fetch(`/backend/get_instalaciones_cantidad/?comunidad=${comunidadId}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        instalacionSelect.innerHTML = '<option value="">Seleccione una instalación</option>';
+                        data.instalaciones.forEach(instalacion => {
+                            const option = document.createElement('option');
+                            option.value = instalacion.id;
+                            option.text = instalacion.nombre;
+                            {% if object %}
+                                option.selected = (instalacion.id == selectedInstalacion);
+                            {% endif %}
+                            instalacionSelect.add(option);
+                        });
+                    })
+                    .catch(error => console.error('Error al cargar las instalaciones:', error));
+
+                fetch(`/backend/get_usuarios/?comunidad=${comunidadId}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        userSelect.innerHTML = '<option value="">Seleccione un usuario</option>';
+                        data.usuarios.forEach(usuario => {
+                            const option = document.createElement('option');
+                            option.value = usuario.usuario_id;
+                            option.text = usuario.usuario__username;
+                            {% if object %}
+                                option.selected = (usuario.usuario_id == selectedUser);
+                            {% endif %}
+                            userSelect.add(option);
+                        });
+                    })
+                    .catch(error => console.error('Error al cargar los usuarios:', error));
+
+                fetch(`/backend/get_horarios/?comunidad=${comunidadId}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        horarioSelect.innerHTML = '<option value="">Seleccione un horario</option>';
+                        data.horarios.forEach(horario => {
+                            const option = document.createElement('option');
+                            option.value = horario.id;
+                            option.text = horario.nombre;
+                            {% if object %}
+                                option.selected = (horario.id == selectedHorario);
+                            {% endif %}
+                            horarioSelect.add(option);
+                        });
+                    })
+                    .catch(error => console.error('Error al cargar los horarios:', error));
+            } else {
+                instalacionSelect.innerHTML = '<option value="">Seleccione una instalación</option>';
+                userSelect.innerHTML = '<option value="">Seleccione un usuario</option>';
+                horarioSelect.innerHTML = '<option value="">Seleccione un horario</option>';
+            }
+        });
+
+        // 🔥 Si ya hay comunidad al cargar (ej. vía URL), dispara carga automática
+        if (comunidadSelect.value) {
+            comunidadSelect.dispatchEvent(new Event('change'));
+        }
+    });
+</script>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const comunidadSelect = document.getElementById('comunidad_select');
+        const instalacionSelect = document.getElementById('id_instalacion');
+        const userSelect = document.getElementById('id_user');
+        const messageContainer = document.getElementById('messageContainer');
+
+        function verificarBonoCantidad() {
+            const comunidadId = comunidadSelect.value;
+            const instalacionId = instalacionSelect.value;
+            const userId = userSelect.value;
+
+            if (comunidadId && instalacionId && userId) {
+                fetch(`/backend/verificar_bono_cantidad/?comunidad_id=${comunidadId}&instalacion_id=${instalacionId}&user_id=${userId}`)
+                    .then(response => response.json())
+                    .then(data => {
+
+                        // Usamos 'messageContainer' aquí para mostrar el mensaje
+                        if (data.exists) {
+                            messageContainer.style.display = 'block';
+                        } else {
+                            messageContainer.style.display = 'none';
+                        }
+                    })
+                    .catch(error => console.error('Error al verificar el bono de cantidad:', error));
+            } else {
+                messageContainer.style.display = 'none';
+            }
+        }
+
+        // Agregar eventos de cambio
+        comunidadSelect.addEventListener('change', verificarBonoCantidad);
+        instalacionSelect.addEventListener('change', verificarBonoCantidad);
+        userSelect.addEventListener('change', verificarBonoCantidad);
+    });
+</script>
+{% endblock %}

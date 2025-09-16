@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    .container-fluid {
+        min-height: 81.1vh;
+        background: linear-gradient(135deg, #f1f8e9 0%, #e8f5e8 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    }
+
+    .success-box {
+        max-width: 600px;
+        background: white;
+        border-radius: 16px;
+        padding: 2.5rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        animation: fadeIn 0.6s ease-out;
+    }
+
+    .success-icon {
+        width: 90px;
+        height: 90px;
+        background: #4CAF50;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.8rem;
+        margin: 0 auto 1.5rem;
+        box-shadow: 0 8px 25px rgba(76, 175, 80, 0.4);
+    }
+
+    .success-title {
+        font-size: 1.9rem;
+        font-weight: 700;
+        color: #2e7d32;
+        margin-bottom: 1rem;
+    }
+
+    .success-message {
+        font-size: 1.1rem;
+        color: #4b5563;
+        margin-bottom: 2rem;
+    }
+
+    .btn-login {
+        background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        color: white;
+        padding: 14px 30px;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 1rem;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+    }
+
+    .btn-login:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(76, 175, 80, 0.4);
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="success-box">
+        <div class="success-icon">
+            <i class="fas fa-check"></i>
+        </div>
+        <h2 class="success-title">¡Contraseña cambiada!</h2>
+        <p class="success-message">Tu contraseña ha sido cambiada exitosamente. Ahora puedes iniciar sesión con tu nueva clave.</p>
+        <a href="{% url 'login' %}" class="btn-login">
+            <i class="fas fa-sign-in-alt mr-2"></i> Iniciar Sesión
+        </a>
+    </div>
+</div>
+{% endblock %}

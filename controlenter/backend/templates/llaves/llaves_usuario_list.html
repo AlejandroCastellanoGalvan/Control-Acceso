@@ -1,0 +1,121 @@
+{% extends 'sidebar.html' %}
+{% block title %}Llaves de {{ usuario.username }}{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+    
+     <a href="javascript:history.back()" class="btn btn-secondary mb-3">
+        <i class="fa fa-arrow-left"></i> Volver
+    </a>
+
+<!-- Filtros y búsqueda -->
+<form method="get" class="form-inline mb-3 d-flex align-items-center gap-2">
+    <input type="text" name="search" class="form-control form-control-lg"
+           placeholder="Buscar..." value="{{ search }}">
+
+    <input type="hidden" name="mostrar_inactivas"
+           value="{% if mostrar_inactivas %}true{% endif %}">
+
+    <button type="submit" class="btn btn-sm btn-primary">
+        <i class="fa fa-search"></i> Buscar
+    </button>
+
+    <a href="?{% if not mostrar_inactivas %}mostrar_inactivas=true{% endif %}{% if search %}&search={{ search }}{% endif %}"
+       class="btn btn-sm btn-outline-secondary">
+        {% if mostrar_inactivas %}
+            Ver solo activas
+        {% else %}
+            Ver llaves inactivas
+        {% endif %}
+    </a>
+</form>
+
+
+    <h2>Llaves asociadas a {{ usuario.get_full_name }} - {{ usuario.username }}</h2>
+    <hr>
+
+    {% if llaves %}
+    <div class="table-responsive">
+        <table class="table table-striped table-bordered">
+            <thead class="thead-light">
+                <tr>
+                    <th>Llave</th>
+                    <th>Descripción</th>
+                    <th>Código</th>
+                    <th>Código Hex</th>
+                    <th>Hex Invertido</th>
+                    <th>Fecha de Creación</th>
+                    <th>Fecha de Baja</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for llave in llaves %}
+                <tr>
+                    <td>{{ llave.llave }}</td>
+                    <td>{{ llave.descripcion }}</td>
+                    <td>{{ llave.codigo }}</td>
+                    <td>{{ llave.codigo_hex|default_if_none:"" }}</td>
+                    <td>{{ llave.codigo_hex_invertido|default_if_none:"" }}</td>
+                    <td>{{ llave.fecha_creacion|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        {% if llave.fecha_baja %}
+                            {{ llave.fecha_baja|date:"d/m/Y H:i" }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>                             
+                    <a href="{% url 'llave_historico_list' llave.pk %}" class="btn btn-info btn-sm">
+                        <i class="fa fa-history"></i> Ver Histórico
+                    </a>
+                    {% if llave.activo %}
+                        <a href="{% url 'desactivar_llave_backend' user_id=usuario.pk pk=llave.pk %}" class="btn btn-warning btn-sm">
+                            <i class="fa fa-toggle-off"></i> Desactivar
+                        </a>
+                    {% else %}
+                        <a href="{% url 'activar_llave_backend' user_id=usuario.pk pk=llave.pk %}" class="btn btn-success btn-sm">
+                            <i class="fa fa-toggle-on"></i> Activar
+                        </a>
+                    {% endif %}
+
+
+
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Paginación -->
+    <nav aria-label="Paginación">
+        <ul class="pagination justify-content-center">
+            {% if llaves.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ llaves.previous_page_number }}">Anterior</a>
+                </li>
+            {% endif %}
+            {% for num in llaves.paginator.page_range %}
+                <li class="page-item {% if llaves.number == num %}active{% endif %}">
+                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                </li>
+            {% endfor %}
+            {% if llaves.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ llaves.next_page_number }}">Siguiente</a>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+
+    {% else %}
+        <div class="alert alert-info">
+            <i class="fa fa-info-circle"></i> Este usuario no tiene llaves asociadas.
+        </div>
+    {% endif %}
+
+
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block title %}{% if object %}Editar Bloque{% else %}Crear Bloque{% endif %}{% endblock %}
+
+{% block content %}
+    <div class="container mt-5">
+        <a href="{% if request.GET.comunidad_id %}{% url 'comunidad_update' request.GET.comunidad_id %}{% else %}{% url 'bloque_list' %}{% endif %}"
+        class="btn btn-secondary">
+        <i class="fa fa-arrow-left"></i> Volver
+        </a>
+
+        <h1 class="mb-4">{% if object %}Editar Bloque{% else %}Crear Bloque{% endif %}</h1>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="id_comunidad">Comunidad</label>
+                    {{ form.comunidad|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_bloque">Bloque</label>
+                    {{ form.bloque|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_descripcion">Descripción</label>
+                    {{ form.descripcion|add_class:"form-control" }}
+                </div>
+            </div>
+            <br>
+            <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+        </form>
+
+        <br>
+        {% if object %}
+        <h3>Viviendas Asociadas</h3>
+        <table class="table table-bordered table-hover">
+            <thead>
+                <tr>
+                    <th>Vivienda</th>
+                    <th>Descripción</th>
+                    <th>Tipo</th>
+                    {% if user.is_authenticated %}
+                    {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' or user_profile.nivel_usuario == 'Gestor Avanzado' %}
+                    <th>Acciones</th>
+                    {% endif %}
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for vivienda in viviendas %}
+                <tr>
+                    <td>{{ vivienda.vivienda }}</td>
+                    <td>{{ vivienda.descripcion }}</td>
+                    <td>{{ vivienda.tipo }}</td>
+                    {% if user.is_authenticated %}
+                    {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' or user_profile.nivel_usuario == 'Gestor Avanzado' %}
+                    <td>
+                        <form method="post" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="delete_vivienda" value="{{ vivienda.pk }}">
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <i class="fa fa-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                    {% endif %}
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">No hay viviendas asociadas a este bloque.</td>
+                </tr>
+                {% endfor %}
+
+            </tbody>
+        </table>
+        {% endif %}
+
+    </div>
+{% endblock %}

@@ -1,0 +1,173 @@
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+
+.aside {
+    position: fixed; /* Fija el sidebar a la izquierda */
+    top: 0; /* Alinea el sidebar en la parte superior */
+    left: 0; /* Alinea el sidebar al lado izquierdo */
+    width: 250px; /* Define el ancho del sidebar */
+    height: 100%; /* Asegura que el sidebar ocupe toda la altura de la pantalla */
+    background-color: #3a82f8; /* Color de fondo del sidebar */
+    color: #fff;
+    z-index: 1000; /* Asegura que el sidebar esté por encima del contenido si es necesario */
+    overflow-y: auto; /* Habilita el scroll si el contenido del sidebar es demasiado grande */
+    padding: 10px 0; /* Opcional: Espaciado interno */
+    
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 50px;
+    margin-bottom: 30px;
+}
+
+.aside .head .profile p{
+    align-items: center;
+    font-size: 15px;
+}
+
+.head img{
+    width: 50px;
+    border-radius: 50%;
+}
+
+.head i {
+    font-size: 30px;
+    cursor: pointer;
+}
+
+.profile{
+    display: flex;
+    align-items: center;
+}
+
+.profile img{
+    margin-right: 10px;
+}
+
+.profile p {
+    /* Tus estilos aquí */
+    color: #ff5733; /* Cambia el color del texto */
+    font-size: 30px; /* Cambia el tamaño de la fuente */
+    font-weight: bold; /* Hace el texto en negrita */
+    text-align: center; /* Centra el texto */
+}
+.options div {
+    display: flex;
+    flex-direction: column; /* Asegura que el contenido dentro de cada opción esté en columna */
+    align-items: center; /* Centra el contenido horizontalmente */
+    justify-content: center; /* Centra verticalmente */
+    padding: 15px;
+    cursor: pointer;
+    margin-bottom: 5px;
+    border-radius: 10px;
+    font-size: 1.1rem;
+    text-align: center; /* Centra el texto */
+    transition: all .4s ease-in-out; /* Suaviza los cambios al expandir o contraer */
+}
+
+.options i {
+    font-size: 1.4rem;
+    margin-right: 10px;
+}
+
+.submenu {
+    padding-left: 20px; /* Espaciado desde el lado izquierdo */
+    display: none; /* Ocultar por defecto */
+    flex-direction: column; /* Asegura que los elementos estén en columna */
+    margin-top: 10px; /* Añade un pequeño margen superior para separarlo del elemento principal */
+    transition: all 0.3s ease;
+}
+
+.options div.active .submenu {
+    display: flex; /* Mostrar en columna */
+}
+
+.submenu a {
+    text-decoration: none;
+    color: white;
+    padding: 5px 0;
+    font-size: 16px;
+}
+
+.submenu a:hover {
+    color: #d1e3ff;
+}
+
+/* Propiedades para marcar en que enlace estamos*/
+
+.option.active {
+    color: rgb(255, 3, 3); /* Cambia el color del texto */
+    font-weight: bold; /* Opcional */
+}
+
+
+.submenu a.active-link {
+    color: rgb(255, 3, 3); /* Cambia el color del texto */
+    padding-left: 10px; /* Añade un poco de espaciado */
+    font-weight: bold;
+}
+
+/* Mostrar submenús activados */
+.submenu[style*="flex"] {
+    display: flex !important;
+}
+
+
+
+/* Sidebar collapsed */
+.aside.active {
+    width: 70px;
+}
+
+.aside.active .main-option,
+.aside.active .profile {
+    display: none;
+}
+
+
+
+.aside.active .head i {
+    margin: auto;
+}
+
+/* MODIFICACIONES CUANDO CERRAMOS EL MENU */
+
+.aside.active {
+    width: 70px;
+    transition: all .4s ease;
+}
+
+
+/* Ocultar contenido adicional pero mantener íconos visibles */
+.aside.active .option span {
+    display: none; /* Oculta el texto del menú */
+}
+
+.aside.active .submenu {
+    display: none !important; /* Forzar que estén ocultos */
+}
+
+.aside.active .option {
+    display: flex; /* Asegura que los íconos estén alineados */
+    align-items: center;
+    justify-content: center;
+}
+
+
+
+.aside.active i {
+    font-size: 1.5rem; /* Ajusta el tamaño de los íconos */
+    display: block; /* Asegura que los íconos sean visibles */
+    margin: auto; /* Centra los íconos dentro del contenedor */
+}
+
+.aside.active .head i {
+    margin: auto;
+}

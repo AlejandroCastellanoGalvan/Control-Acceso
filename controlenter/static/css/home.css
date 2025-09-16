@@ -1,0 +1,56 @@
+.pagination {
+    margin-top: 20px;
+    display: flex; /* Alineación horizontal */
+    justify-content: center; /* Centrado horizontal */
+}
+
+.pagination a {
+    display: inline-block;
+    padding: 5px 10px;
+    margin: 0 10px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    text-decoration: none;
+    color: #333;
+    
+}
+
+.text-white-custom {
+    color: white !important; /* Asegúrate de que !important se aplique para anular otras reglas CSS */
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 1); /* Añade un contorno con transparencia */
+    margin-top: -60px;
+}
+.text-white-custom-p {
+    color: white !important; /* Asegúrate de que !important se aplique para anular otras reglas CSS */
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 1); /* Añade un contorno con transparencia */
+    margin-top: 80px;
+    font-size: 20px;
+}
+/* .bg-white-custom {
+    border-bottom: 1px solid #ccc;
+    background-image: url('D:\TFG2\metaliccestanterias\static\fotosfondo\fondo1.jpg');
+    background-size: cover;
+    background-position: center;
+    width: 100%;
+    height: 100%;
+} */
+
+.pagination .current {
+    font-weight: bold;
+}
+
+.pagination a:hover {
+    background-color: #f0f0f0;
+}
+
+/* Media queries para hacer la paginación responsive */
+@media screen and (max-width: 576px) {
+    .pagination {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .pagination a {
+        margin: 5px 0;
+    }
+}

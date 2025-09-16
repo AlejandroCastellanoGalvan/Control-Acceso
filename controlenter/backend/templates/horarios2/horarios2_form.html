@@ -1,0 +1,507 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block title %}{% if object %}Editar Horario{% else %}Crear Horario{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+
+  <a href="{% url 'horarios2_list' padre.pk %}" class="btn btn-secondary mb-3">
+    <i class="fa fa-arrow-left"></i> Volver a Horarios Secundarios
+  </a>
+
+  <h1 class="mb-4">{% if object %}  Editar {{ object.nombre }} de {{ padre.nombre }}{% else %}Crear Horario Secundario de {{ padre.nombre }}{% endif %}</h1>
+
+<form method="post">
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+      {{ form.non_field_errors.0 }}
+    </div>
+  {% endif %}
+
+<div class="form-row">
+  <div class="form-group col-md-6">
+    <label for="id_fecha_aplicacion">Fecha de Aplicación</label>
+    <input
+      id="id_fecha_aplicacion"
+      name="fecha_aplicacion"              
+      type="date"
+      class="form-control"
+      data-fecha="{{ object.fecha_aplicacion|date:'Y-m-d' }}"
+    >
+    {{ form.fecha_aplicacion.errors }}
+  </div>
+
+    <div class="form-group col-md-6">
+    <label for="id_fecha_finalizacion">Fecha de Finalización</label>
+    <input
+      id="id_fecha_finalizacion"
+      name="fecha_finalizacion"              
+      type="date"
+      class="form-control"
+      value="{{ object.fecha_finalizacion|date:'Y-m-d' }}"
+    >
+    {{ form.fecha_finalizacion.errors }}
+  </div>
+
+  <div class="form-group col-md-6">
+    <label for="id_nombre">Nombre</label>
+    {{ form.nombre|add_class:"form-control" }}
+    {% if form.nombre.errors %}
+      <div class="text-danger mt-1">
+        {{ form.nombre.errors.0 }}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="form-group col-md-6">
+    <label for="id_descripcion">Descripción</label>
+    {{ form.descripcion|add_class:"form-control" }}
+  </div>
+</div>
+
+{% if object and object.ultima_modificacion %}
+  <div class="form-group col-md-6">
+    <label>Última modificación</label>
+    <p class="form-control-plaintext">
+      {{ object.ultima_modificacion|date:"d/m/Y H:i" }}
+    </p>
+  </div>
+{% endif %}
+
+  <!-- Botón copiar Lunes -->
+   <br>
+  <button id="copyMonday" type="button" class="btn btn-secondary mb-4">
+    Copiar horario de Lunes a todos los días
+  </button>
+
+  <!-- Lunes -->
+  <fieldset class="border p-2 mb-4">
+    <legend>Lunes</legend>
+    <div class="d-flex flex-wrap">
+      <div class="form-group mr-2">
+        <label for="id_lunes_desde_1">Desde 1</label>
+        {{ form.lunes_desde_1|add_class:"form-control" }}
+        {{ form.lunes_desde_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_lunes_hasta_1">Hasta 1</label>
+        {{ form.lunes_hasta_1|add_class:"form-control" }}
+        {{ form.lunes_hasta_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_lunes_desde_2">Desde 2</label>
+        {{ form.lunes_desde_2|add_class:"form-control" }}
+        {{ form.lunes_desde_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_lunes_hasta_2">Hasta 2</label>
+        {{ form.lunes_hasta_2|add_class:"form-control" }}
+        {{ form.lunes_hasta_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_lunes_desde_3">Desde 3</label>
+        {{ form.lunes_desde_3|add_class:"form-control" }}
+        {{ form.lunes_desde_3.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_lunes_hasta_3">Hasta 3</label>
+        {{ form.lunes_hasta_3|add_class:"form-control" }}
+        {{ form.lunes_hasta_3.errors }}
+      </div>
+    </div>
+  </fieldset>
+
+  <!-- Martes -->
+  <fieldset class="border p-2 mb-4">
+    <legend>Martes</legend>
+    <div class="d-flex flex-wrap">
+      <div class="form-group mr-2">
+        <label for="id_martes_desde_1">Desde 1</label>
+        {{ form.martes_desde_1|add_class:"form-control" }}
+        {{ form.martes_desde_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_martes_hasta_1">Hasta 1</label>
+        {{ form.martes_hasta_1|add_class:"form-control" }}
+        {{ form.martes_hasta_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_martes_desde_2">Desde 2</label>
+        {{ form.martes_desde_2|add_class:"form-control" }}
+        {{ form.martes_desde_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_martes_hasta_2">Hasta 2</label>
+        {{ form.martes_hasta_2|add_class:"form-control" }}
+        {{ form.martes_hasta_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_martes_desde_3">Desde 3</label>
+        {{ form.martes_desde_3|add_class:"form-control" }}
+        {{ form.martes_desde_3.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_martes_hasta_3">Hasta 3</label>
+        {{ form.martes_hasta_3|add_class:"form-control" }}
+        {{ form.martes_hasta_3.errors }}
+      </div>
+    </div>
+  </fieldset>
+
+  <!-- Miércoles -->
+  <fieldset class="border p-2 mb-4">
+    <legend>Miércoles</legend>
+    <div class="d-flex flex-wrap">
+      <div class="form-group mr-2">
+        <label for="id_miercoles_desde_1">Desde 1</label>
+        {{ form.miercoles_desde_1|add_class:"form-control" }}
+        {{ form.miercoles_desde_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_miercoles_hasta_1">Hasta 1</label>
+        {{ form.miercoles_hasta_1|add_class:"form-control" }}
+        {{ form.miercoles_hasta_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_miercoles_desde_2">Desde 2</label>
+        {{ form.miercoles_desde_2|add_class:"form-control" }}
+        {{ form.miercoles_desde_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_miercoles_hasta_2">Hasta 2</label>
+        {{ form.miercoles_hasta_2|add_class:"form-control" }}
+        {{ form.miercoles_hasta_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_miercoles_desde_3">Desde 3</label>
+        {{ form.miercoles_desde_3|add_class:"form-control" }}
+        {{ form.miercoles_desde_3.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_miercoles_hasta_3">Hasta 3</label>
+        {{ form.miercoles_hasta_3|add_class:"form-control" }}
+        {{ form.miercoles_hasta_3.errors }}
+      </div>
+    </div>
+  </fieldset>
+
+  <!-- Jueves -->
+  <fieldset class="border p-2 mb-4">
+    <legend>Jueves</legend>
+    <div class="d-flex flex-wrap">
+      <div class="form-group mr-2">
+        <label for="id_jueves_desde_1">Desde 1</label>
+        {{ form.jueves_desde_1|add_class:"form-control" }}
+        {{ form.jueves_desde_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_jueves_hasta_1">Hasta 1</label>
+        {{ form.jueves_hasta_1|add_class:"form-control" }}
+        {{ form.jueves_hasta_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_jueves_desde_2">Desde 2</label>
+        {{ form.jueves_desde_2|add_class:"form-control" }}
+        {{ form.jueves_desde_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_jueves_hasta_2">Hasta 2</label>
+        {{ form.jueves_hasta_2|add_class:"form-control" }}
+        {{ form.jueves_hasta_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_jueves_desde_3">Desde 3</label>
+        {{ form.jueves_desde_3|add_class:"form-control" }}
+        {{ form.jueves_desde_3.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_jueves_hasta_3">Hasta 3</label>
+        {{ form.jueves_hasta_3|add_class:"form-control" }}
+        {{ form.jueves_hasta_3.errors }}
+      </div>
+    </div>
+  </fieldset>
+
+  <!-- Viernes -->
+  <fieldset class="border p-2 mb-4">
+    <legend>Viernes</legend>
+    <div class="d-flex flex-wrap">
+      <div class="form-group mr-2">
+        <label for="id_viernes_desde_1">Desde 1</label>
+        {{ form.viernes_desde_1|add_class:"form-control" }}
+        {{ form.viernes_desde_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_viernes_hasta_1">Hasta 1</label>
+        {{ form.viernes_hasta_1|add_class:"form-control" }}
+        {{ form.viernes_hasta_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_viernes_desde_2">Desde 2</label>
+        {{ form.viernes_desde_2|add_class:"form-control" }}
+        {{ form.viernes_desde_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_viernes_hasta_2">Hasta 2</label>
+        {{ form.viernes_hasta_2|add_class:"form-control" }}
+        {{ form.viernes_hasta_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_viernes_desde_3">Desde 3</label>
+        {{ form.viernes_desde_3|add_class:"form-control" }}
+        {{ form.viernes_desde_3.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_viernes_hasta_3">Hasta 3</label>
+        {{ form.viernes_hasta_3|add_class:"form-control" }}
+        {{ form.viernes_hasta_3.errors }}
+      </div>
+    </div>
+  </fieldset>
+
+  <!-- Sábado -->
+  <fieldset class="border p-2 mb-4">
+    <legend>Sábado</legend>
+    <div class="d-flex flex-wrap">
+      <div class="form-group mr-2">
+        <label for="id_sabado_desde_1">Desde 1</label>
+        {{ form.sabado_desde_1|add_class:"form-control" }}
+        {{ form.sabado_desde_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_sabado_hasta_1">Hasta 1</label>
+        {{ form.sabado_hasta_1|add_class:"form-control" }}
+        {{ form.sabado_hasta_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_sabado_desde_2">Desde 2</label>
+        {{ form.sabado_desde_2|add_class:"form-control" }}
+        {{ form.sabado_desde_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_sabado_hasta_2">Hasta 2</label>
+        {{ form.sabado_hasta_2|add_class:"form-control" }}
+        {{ form.sabado_hasta_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_sabado_desde_3">Desde 3</label>
+        {{ form.sabado_desde_3|add_class:"form-control" }}
+        {{ form.sabado_desde_3.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_sabado_hasta_3">Hasta 3</label>
+        {{ form.sabado_hasta_3|add_class:"form-control" }}
+        {{ form.sabado_hasta_3.errors }}
+      </div>
+    </div>
+  </fieldset>
+
+  <!-- Domingo -->
+  <fieldset class="border p-2 mb-4">
+    <legend>Domingo</legend>
+    <div class="d-flex flex-wrap">
+      <div class="form-group mr-2">
+        <label for="id_domingo_desde_1">Desde 1</label>
+        {{ form.domingo_desde_1|add_class:"form-control" }}
+        {{ form.domingo_desde_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_domingo_hasta_1">Hasta 1</label>
+        {{ form.domingo_hasta_1|add_class:"form-control" }}
+        {{ form.domingo_hasta_1.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_domingo_desde_2">Desde 2</label>
+        {{ form.domingo_desde_2|add_class:"form-control" }}
+        {{ form.domingo_desde_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_domingo_hasta_2">Hasta 2</label>
+        {{ form.domingo_hasta_2|add_class:"form-control" }}
+        {{ form.domingo_hasta_2.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_domingo_desde_3">Desde 3</label>
+        {{ form.domingo_desde_3|add_class:"form-control" }}
+        {{ form.domingo_desde_3.errors }}
+      </div>
+      <div class="form-group mr-2">
+        <label for="id_domingo_hasta_3">Hasta 3</label>
+        {{ form.domingo_hasta_3|add_class:"form-control" }}
+        {{ form.domingo_hasta_3.errors }}
+      </div>
+    </div>
+  </fieldset>
+
+       <!-- Horarios Festivos -->
+            <!-- Festivo 1 -->
+        <fieldset class="border p-2 mb-4">
+            <legend class="w-auto">Festivo 1</legend>
+            <div class="d-flex">
+                <div class="form-group mr-2">
+                    <label for="id_festivo1_desde_1">Desde 1</label>
+                    {{ form.festivo1_desde_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo1_hasta_1">Hasta 1</label>
+                    {{ form.festivo1_hasta_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo1_desde_2">Desde 2</label>
+                    {{ form.festivo1_desde_2|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo1_hasta_2">Hasta 2</label>
+                    {{ form.festivo1_hasta_2|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo1_desde_3">Desde 3</label>
+                    {{ form.festivo1_desde_3|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo1_hasta_3">Hasta 3</label>
+                    {{ form.festivo1_hasta_3|add_class:"form-control" }}
+                </div>
+            </div>
+        </fieldset>
+
+<!-- Festivo 2 -->
+        <fieldset class="border p-2 mb-4">
+            <legend class="w-auto">Festivo 2</legend>
+            <div class="d-flex">
+                <div class="form-group mr-2">
+                    <label for="id_festivo2_desde_1">Desde 1</label>
+                    {{ form.festivo2_desde_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo2_hasta_1">Hasta 1</label>
+                    {{ form.festivo2_hasta_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo2_desde_2">Desde 2</label>
+                    {{ form.festivo2_desde_2|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo2_hasta_2">Hasta 2</label>
+                    {{ form.festivo2_hasta_2|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo2_desde_3">Desde 3</label>
+                    {{ form.festivo2_desde_3|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo2_hasta_3">Hasta 3</label>
+                    {{ form.festivo2_hasta_3|add_class:"form-control" }}
+                </div>
+            </div>
+        </fieldset>
+
+<!-- Festivo 3 -->
+        <fieldset class="border p-2 mb-4">
+            <legend class="w-auto">Festivo 3</legend>
+            <div class="d-flex">
+                <div class="form-group mr-2">
+                    <label for="id_festivo3_desde_1">Desde 1</label>
+                    {{ form.festivo3_desde_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo3_hasta_1">Hasta 1</label>
+                    {{ form.festivo3_hasta_1|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo3_desde_2">Desde 2</label>
+                    {{ form.festivo3_desde_2|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo3_hasta_2">Hasta 2</label>
+                    {{ form.festivo3_hasta_2|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo3_desde_3">Desde 3</label>
+                    {{ form.festivo3_desde_3|add_class:"form-control" }}
+                </div>
+                <div class="form-group mr-2">
+                    <label for="id_festivo3_hasta_3">Hasta 3</label>
+                    {{ form.festivo3_hasta_3|add_class:"form-control" }}
+                </div>
+            </div>
+        </fieldset>
+
+  <button type="submit" class="btn btn-primary">Guardar</button>
+
+</form>
+<br><br><br>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('copyMonday');
+  btn?.addEventListener('click', () => {
+    const lunes = [
+      'lunes_desde_1','lunes_hasta_1',
+      'lunes_desde_2','lunes_hasta_2',
+      'lunes_desde_3','lunes_hasta_3'
+    ].map(name => document.getElementById('id_'+name));
+    const destinos = ['martes','miercoles','jueves','viernes','sabado','domingo','festivo1','festivo2','festivo3'];
+    destinos.forEach(d => {
+      lunes.forEach(src => {
+        const dst = document.getElementById(src.id.replace('lunes', d));
+        if (dst) dst.value = src.value;
+      });
+    });
+    btn.textContent = '¡Copiado!';
+    setTimeout(()=> btn.textContent = 'Copiar horario de Lunes a todos los días',2000);
+  });
+});
+</script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('id_fecha_aplicacion');
+  const fecha = input.dataset.fecha;
+  if (fecha) {
+    input.value = fecha;  // asignamos “2025-08-01” por ejemplo
+  }
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const aplicacionInput = document.getElementById('id_fecha_aplicacion');
+  const finalInput = document.getElementById('id_fecha_finalizacion');
+
+  if (!aplicacionInput || !finalInput) return;
+
+  // ✅ Usar el valor solo si existe
+  const horarioPadreId = "{{ object.horario_padre.id|default:'' }}";
+
+  function validarFechasSolapadas() {
+    const fechaInicio = new Date(aplicacionInput.value);
+    const fechaFin = new Date(finalInput.value);
+
+    if (finalInput.value && fechaFin < fechaInicio) {
+      alert('La fecha de finalización no puede ser anterior a la de aplicación.');
+      finalInput.value = '';
+      return;
+    }
+
+    if (!horarioPadreId || !aplicacionInput.value) return;
+
+    fetch(`/backend/api/horarios2_intersecciones/?horario_padre=${horarioPadreId}&inicio=${aplicacionInput.value}&fin=${finalInput.value}`)
+      .then(response => response.json())
+      .then(data => {
+        if (data.solapa) {
+          alert('Ya existe otro rango de fechas con este horario padre que se solapa.');
+          finalInput.value = '';
+        }
+      });
+  }
+
+  aplicacionInput.addEventListener('change', validarFechasSolapadas);
+  finalInput.addEventListener('change', validarFechasSolapadas);
+});
+</script>
+
+{% endblock %}

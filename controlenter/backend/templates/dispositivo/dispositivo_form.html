@@ -1,0 +1,310 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+{% load static %}
+
+{% block title %}{% if object %}Editar Dispositivo{% else %}Crear Dispositivo{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <!-- Mostrar mensajes de Django -->
+    {% if messages %}
+        <div class="messages-container mb-4">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                    <i class="fa 
+                        {% if message.tags == 'success' %}fa-check-circle
+                        {% elif message.tags == 'error' %}fa-exclamation-triangle
+                        {% elif message.tags == 'warning' %}fa-exclamation-circle
+                        {% else %}fa-info-circle
+                        {% endif %}"></i>
+                    {{ message }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if object %}
+        <!-- Botones para mostrar/ocultar los bloques -->
+        <div class="d-flex justify-content-start mb-3">
+            <button style="margin-right: 20px;" class="btn btn-primary" onclick="mostrarBloque('bloquePuertas')">
+                <i class="fa fa-door-open"></i> Ver Puertas del Dispositivo
+            </button>
+            <button style="margin-right: 20px;" class="btn btn-secondary" onclick="mostrarBloque('bloquePeticiones')">
+                <i class="fa fa-file-alt"></i> Ver Peticiones Asociadas
+            </button>
+                         
+            <a href="{% url 'dispositivo_list' %}?comunidad={{ comunidad_actual }}{% if mostrar_inactivos %}&mostrar_inactivos=true{% endif %}" class="btn btn-secondary mb-3">
+                <i class="fa fa-arrow-left"></i> Volver
+            </a>
+        </div>
+                 
+        <div id="bloquePuertas" class="mt-5" style="display: none;">
+            <h2>Puertas del Dispositivo</h2>
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Puerta</th>
+                        <th>Instalación</th>
+                        <th>Descripción</th>
+                        <th>Número de Puerta</th> 
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for puerta in puertas %}
+                    <tr>
+                        <td>{{ puerta.puerta }}</td>
+                        <td>{{ puerta.instalaciones.nombre }}</td>
+                        <td>{{ puerta.descripcion|default_if_none:""   }}</td>
+                        <td>{{ puerta.numpuerta }}</td> 
+                        <td>
+                            <a href="{% url 'puertas_delete' puerta.pk %}?redirect_to=dispositivo_update" class="btn btn-danger btn-sm">
+                                <i class="fa fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div id="bloquePeticiones" class="mt-5" style="display: none;">
+            <h2>Peticiones Asociadas</h2>
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Descripción</th>
+                        <th>Estado</th>
+                        <th>Fecha de Creación</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for peticion in peticiones %}
+                    <tr>
+                        <td>{{ peticion.descripcion }}</td>
+                        <td>
+                            {% if peticion.estado == 'Pendiente' %}
+                                <span class="badge badge-warning" style="color: black;">
+                                    <i class="fa fa-clock" ></i> Pendiente
+                                </span>
+                            {% elif peticion.estado == 'Completada' %}
+                                <span class="badge badge-success" style="color: black;">
+                                    <i class="fa fa-check"></i> Completada
+                                </span>
+
+                            {% else %}
+                                <span class="badge badge-primary" style="color: black;">{{ peticion.estado }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ peticion.fecha_creacion|date:"d/m/Y H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="text-center text-muted">
+                            <i class="fa fa-info-circle"></i> No hay peticiones asociadas a este dispositivo.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+         
+    {% if not object %}
+        <button type="button" class="btn btn-secondary mb-3" onclick="window.history.back()">
+            <i class="fa fa-arrow-left"></i> Volver
+        </button>
+    {% endif %}
+         
+    <h1 class="mb-4">{% if object %}Editar Dispositivo{% else %}Crear Dispositivo{% endif %}</h1>
+    <form method="post" id="dispositivoForm">
+        {% csrf_token %}
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="id_comunidad">Comunidad</label>
+                {{ form.comunidad|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_dispositivo">Dispositivo</label>
+                {{ form.dispositivo|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_numserie">Número de Serie</label>
+                {{ form.numserie|add_class:"form-control" }}
+            </div> 
+            <!-- Fire ware -->
+            <div class="form-group col-md-6">
+                <label for="id_numentradas">Número de Entradas</label>
+                {{ form.numentradas|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_numsalidas">Número de Salidas</label>
+                {{ form.numsalidas|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_gateway">Puerta de Enlace</label>
+                {{ form.gateway|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_protocolo">Protocolo</label>
+                {{ form.protocolo|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_ipadress">Dirección IP</label>
+                {{ form.ipadress|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_emergencypassword">Contraseña de Emergencia</label>
+                {{ form.emergencypassword|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_puerto">Puerto</label>
+                {{ form.puerto|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_timeout">Timeout</label>
+                {{ form.timeout|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_mascara">Máscara</label>
+                {{ form.mascara|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_numero_puerta">Número de Puertas</label>
+                {{ form.numero_puerta|add_class:"form-control" }}
+                <small class="text-danger" id="numero_puerta_error" style="display:none;">El número de puertas debe estar entre 1 y 4.</small>
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_lectores">Lectores</label>
+                {{ form.lectores|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_firmversion">FirmVersion</label>
+                {{ form.firmversion|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_descripcion">Descripción</label>
+                {{ form.descripcion|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <div class="form-check">
+                    {{ form.activo|add_class:"form-check-input" }}
+                    <label class="form-check-label" for="id_activo">Activo</label>
+                </div>
+            </div>
+            <div class="form-group col-md-6">
+                <div class="form-check">
+                    {{ form.pro|add_class:"form-check-input" }}
+                    <label class="form-check-label" for="id_pro">¿El dispositivo es Pro?</label>
+                </div>
+            </div>
+        </div>
+        <br>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="submitBtn">
+                <i class="fa fa-save"></i> {% if object %}Actualizar{% else %}Crear{% endif %}
+            </button>
+            
+            {% if object %}
+                {% if user.is_authenticated %}
+                    {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' %}
+                        <button type="submit" class="btn btn-info" name="actualizar_configuracion" value="true" 
+                                onclick="return confirm('¿Está seguro de que desea traer la configuración del dispositivo?')">
+                            <i class="fa fa-download"></i> Traer Configuración
+                        </button>
+         
+                        <button type="submit" class="btn btn-warning" name="reiniciar_dispositivo" value="true"
+                                onclick="return confirm('¿Está seguro de que desea reprogramar el dispositivo?')">
+                            <i class="fa fa-cog"></i> Reprogramar Dispositivo
+                        </button>
+                                        
+                        <button type="submit" class="btn btn-danger" name="reboot_dispositivo" value="true"
+                                onclick="return confirm('¿Está seguro de que desea reiniciar el dispositivo?')">
+                            <i class="fa fa-sync-alt"></i> Reboot
+                        </button>
+                        <button type="submit" class="btn btn-success" name="traer_historico" value="true"
+                                onclick="return confirm('¿Está seguro de que desea leer el histórico del dispositivo?')">
+                            <i class="fa fa-history"></i> Leer Histórico
+                        </button>
+
+                    {% endif %}
+                {% endif %}
+            {% endif %}
+        </div>
+    </form>
+    <br>
+</div>
+
+<script>
+    // Función para mostrar y ocultar los bloques
+    function mostrarBloque(bloqueId) {
+        // Oculta ambos bloques
+        document.getElementById('bloquePuertas').style.display = 'none';
+        document.getElementById('bloquePeticiones').style.display = 'none';
+         
+        // Muestra el bloque seleccionado
+        document.getElementById(bloqueId).style.display = 'block';
+    }
+
+    // Auto-ocultar mensajes después de 5 segundos
+    document.addEventListener("DOMContentLoaded", function() {
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(function(alert) {
+            setTimeout(function() {
+                if (alert.classList.contains('show')) {
+                    alert.classList.remove('show');
+                    setTimeout(function() {
+                        alert.remove();
+                    }, 150);
+                }
+            }, 5000);
+        });
+    });
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const numeroPuertaField = document.getElementById("id_numero_puerta");
+        const submitBtn = document.getElementById("submitBtn");
+        const errorMsg = document.getElementById("numero_puerta_error");
+         
+        numeroPuertaField.addEventListener("input", function () {
+            const value = parseInt(numeroPuertaField.value);
+            if (value < 1 || value > 4 || isNaN(value)) {
+                errorMsg.style.display = "block";
+                submitBtn.disabled = true; // Deshabilitar el botón si el valor es incorrecto
+            } else {
+                errorMsg.style.display = "none";
+                submitBtn.disabled = false; // Habilitar el botón si el valor es válido
+            }
+        });
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Referencias a los controles
+        const proCheckbox    = document.getElementById('id_pro');
+        const protocoloField = document.getElementById('id_protocolo');
+         
+        // Función que decide el valor a poner en protocolo
+        function actualizarProtocolo() {
+            if (proCheckbox.checked) {
+                protocoloField.value = 'HTTP';
+            } else {
+                protocoloField.value = 'TCP';
+            }
+        }
+         
+        // Cuando cambie el checkbox, actualiza
+        proCheckbox.addEventListener('change', actualizarProtocolo);
+         
+        // Inicializa al cargar la página
+        actualizarProtocolo();
+    });
+</script>
+
+{% endblock %}

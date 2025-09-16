@@ -1,0 +1,47 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between">
+
+            <div>
+            <a href="{% url 'tipohistorico_create' %}" class="btn btn-primary my-3">
+                <i class="fa fa-plus"></i> Crear Nuevo Tipo de Histórico
+            </a>
+            </div>
+
+
+        </div>
+        <hr>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <h3>Gestión de Tipos de Histórico</h3>
+
+                <thead>
+                    <tr>
+                        <th>Tipo</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tipo in tipos_historico %}
+                    <tr>
+                        <td>{{ tipo.tipo }}</td>
+                        <td>
+                            <a href="{% url 'tipohistorico_update' tipo.pk %}" class="btn btn-warning btn-sm">
+                                <i class="fa fa-edit"></i>
+                            </a>
+                            <a href="{% url 'tipohistorico_delete' tipo.pk %}" class="btn btn-danger btn-sm">
+                                <i class="fa fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <br><br><br>
+</section>
+{% endblock %}

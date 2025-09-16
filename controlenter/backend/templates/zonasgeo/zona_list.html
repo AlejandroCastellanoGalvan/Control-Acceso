@@ -1,0 +1,120 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+<div class="container-fluid">
+    <div class="d-flex align-items-center gap-2 my-3 flex-wrap">
+        {% if user.is_authenticated %}
+            {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador'%}
+                <a href="{% url 'zona_create' %}" class="btn btn-primary">
+                    <i class="fa fa-plus"></i> Crear Zona
+                </a>
+            {% endif %}
+        {% endif %}
+        <a href="{% url 'comunidad_list' %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i> Volver
+        </a>
+    </div>
+        <div class="row">
+            <div class="col-sm-12">
+                <h3>Gestión de Zonas</h3>
+                <hr>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>ZONA</th>
+                                <th>DESCRIPCIÓN</th>
+                                {% if user.is_authenticated %}
+                                {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador'%}
+                                <th>ACCIONES</th>      
+                                {% endif %}
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for zona in zonas %}
+                            <tr>
+                                <td>{{ zona.zona }}</td>
+                                <td>{{ zona.descripcion }}</td>
+
+                                {% if user.is_authenticated %}
+                                {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador'%}
+                                <td>
+                                    <a href="{% url 'zona_update' zona.pk %}" class="btn btn-warning btn-sm">
+                                        <i class="fa fa-edit"></i>
+                                    </a>
+                                    <!-- Botón que abre el modal -->
+                                    <button type="button"
+                                            class="btn btn-danger btn-sm"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#confirmDeleteZonaModal{{ zona.pk }}">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+
+                                    <!-- Modal de confirmación -->
+                                    <div class="modal fade" id="confirmDeleteZonaModal{{ zona.pk }}" tabindex="-1" aria-labelledby="confirmDeleteZonaLabel{{ zona.pk }}" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content">
+                                        <form method="post" action="{% url 'zona_delete' zona.pk %}">
+                                            {% csrf_token %}
+                                            <div class="modal-header">
+                                            <h5 class="modal-title" id="confirmDeleteZonaLabel{{ zona.pk }}">Confirmar eliminación</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                            ¿Estás seguro de que deseas eliminar la zona <strong>{{ zona.zona }}</strong>?
+                                            </div>
+                                            <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                            <button type="submit" class="btn btn-danger">Eliminar</button>
+                                            </div>
+                                        </form>
+                                        </div>
+                                    </div>
+                                    </div>
+
+                                </td>   
+                                {% endif %}
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% include "paginacion/paginacion.html" %}
+
+            </div>
+        </div>
+        <br><br><br>
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const menuIcon = document.getElementById('menu-icon');
+        const dropdownMenu = document.getElementById('dropdown-menu');
+
+        menuIcon.addEventListener('mouseenter', function () {
+            dropdownMenu.style.display = 'block';
+        });
+
+        menuIcon.addEventListener('mouseleave', function () {
+            setTimeout(function () {
+                if (!dropdownMenu.matches(':hover')) {
+                    dropdownMenu.style.display = 'none';
+                }
+            }, 200);
+        });
+
+        dropdownMenu.addEventListener('mouseleave', function () {
+            dropdownMenu.style.display = 'none';
+        });
+
+        dropdownMenu.addEventListener('mouseenter', function () {
+            dropdownMenu.style.display = 'block';
+        });
+    });
+</script>
+
+{% endblock %}

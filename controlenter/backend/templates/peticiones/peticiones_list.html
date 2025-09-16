@@ -1,0 +1,133 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+    <div class="container-fluid">
+        <!-- <a href="{% url 'peticiones_create' %}" class="btn btn-primary my-3">
+            <i class="fa fa-plus"></i> Crear Petición
+        </a> -->
+        <div class="row">
+            <div class="col-sm-12">
+                <h3>Gestión de Peticiones</h3>
+                <hr>
+                <!-- Formulario de filtro por estado -->
+                <form method="get" class="form-inline my-3">
+                    <div class="form-group mr-2">
+                        <label for="estado" class="mr-2">Filtrar por Estado:</label>
+                        <select name="estado" id="estado" class="form-control mr-3" onchange="this.form.submit()">
+                            <option value="">-- Seleccionar Estado --</option>
+                            {% for estado in estados %}
+                                <option value="{{ estado }}" {% if estado == estado_actual %}selected{% endif %}>
+                                    {{ estado }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group mr-2">
+                        <label for="comunidad" class="mr-2">Filtrar por Comunidad:</label>
+                        <select name="comunidad" id="comunidad" class="form-control" onchange="this.form.submit()">
+                            <option value="">-- Seleccionar Comunidad --</option>
+                            {% for comunidad in comunidades %}
+                                <option value="{{ comunidad.id }}" {% if comunidad.id|stringformat:"s" == comunidad_actual %}selected{% endif %}>
+                                    {{ comunidad.comunidad }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </form>
+                <!-- Tabla de Peticiones -->
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>DESCRIPCIÓN</th>
+                                <th>FECHA CREACIÓN</th>
+                                <th>ESTADO</th>
+                                <th>COMUNIDAD</th>
+                                <th>DISPOSITIVO</th>
+                                <th>HORARIO</th>
+                                <th>INSTALACIÓN</th>
+                                <th>PUERTA</th>
+                                <th>LLAVE</th>
+                                <th>USUARIO</th>
+                                <th>TIPO USUARIO</th>
+                                <th>VACACIONES</th>
+                                <th>ACCIONES</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for peticion in page_obj.object_list %}
+                            <tr>
+                                <td class="" style="max-width: 150px;" title="{{ peticion.descripcion }}">
+                                    {{ peticion.descripcion }}
+                                </td>
+                                <td>{{ peticion.fecha_creacion }}</td>
+                                <td>
+                                    <span class="{% if peticion.estado == 'Completada' %}text-success{% elif peticion.estado == 'Pendiente' %}text-warning{% else %}text-danger{% endif %}">
+                                        {{ peticion.get_estado_display }}
+                                    </span>
+                                </td>
+                                <td>{{ peticion.comunidad|default:"" }}</td>
+                                <td class="text-truncate" style="max-width: 120px;" title="{{ peticion.dispositivo }}">
+                                    {{ peticion.dispositivo|default:"" }}
+                                </td>
+                                <td>{{ peticion.horario|default:"" }}</td>
+                                <td>{{ peticion.instalaciones|default:"" }}</td>
+                                <td>{{ peticion.puerta|default:"" }}</td>
+                                <td>{{ peticion.llave|default:"" }}</td>
+                                <td>{{ peticion.user|default:"" }}</td>
+                                <td>{{ peticion.tipo_usuario|default:"" }}</td>
+                                <td>{{ peticion.vacaciones|default:"" }}</td>
+                                <td>
+                                    <a href="{% url 'peticiones_update' peticion.pk %}" class="btn btn-warning btn-sm">
+                                        <i class="fa fa-edit"></i>
+                                    </a>
+                                <!-- Botón para abrir el modal de confirmación -->
+                                <button type="button"
+                                        class="btn btn-danger btn-sm"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#confirmDeletePeticionModal{{ peticion.pk }}">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+
+                                <!-- Modal de confirmación -->
+                                <div class="modal fade" id="confirmDeletePeticionModal{{ peticion.pk }}" tabindex="-1" aria-labelledby="confirmDeletePeticionLabel{{ peticion.pk }}" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content">
+                                            <form method="post" action="{% url 'peticiones_delete' peticion.pk %}">
+                                                {% csrf_token %}
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title" id="confirmDeletePeticionLabel{{ peticion.pk }}">Confirmar eliminación</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    ¿Estás seguro de que deseas eliminar esta petición?
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                    <button type="submit" class="btn btn-danger">Eliminar</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="12">No hay peticiones.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                           {% include "paginacion/paginacion.html" %}
+
+            </div>
+        </div>
+        <br><br><br>
+    </div>
+</section>
+{% endblock %}

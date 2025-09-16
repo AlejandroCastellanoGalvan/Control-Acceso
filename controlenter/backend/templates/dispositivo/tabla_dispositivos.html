@@ -1,0 +1,39 @@
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Dispositivo</th>
+            <th>Número Serie</th>
+            <th>IP</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for dispositivo in dispositivos %}
+        <tr>
+            <td>{{ dispositivo.dispositivo }}</td>
+            <td>{{ dispositivo.numserie }}</td>
+            <td>{{ dispositivo.ipadress }}</td>
+            <td class="d-flex gap-2">
+                <button class="btn btn-sm btn-info" onclick="verHistorico({{ dispositivo.id }})">
+                    Ver Histórico
+                </button>
+            
+                <button class="btn btn-warning btn-sm d-inline-flex align-items-center"
+                        id="btn-refrescar-{{ dispositivo.id }}"
+                        onclick="refrescarHistorico({{ dispositivo.id }})">
+                    <span id="spinner-{{ dispositivo.id }}" class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
+                    <span id="texto-boton-{{ dispositivo.id }}">Refrescar Histórico</span>
+                </button>
+            </td>
+            
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="4" class="text-center">No hay dispositivos en esta comunidad.</td>
+        </tr>
+        {% endfor %}
+
+        
+    </tbody>
+
+</table>

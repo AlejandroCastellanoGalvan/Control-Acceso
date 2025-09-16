@@ -1,0 +1,192 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block content %}
+<div class="container mt-5">
+        
+{% with comunidad=back_params.comunidad search=back_params.search %}
+    {% if comunidad or search %}
+        <a href="{% url 'puertas_list' %}?{% if comunidad %}comunidad={{ comunidad }}{% endif %}{% if comunidad and search %}&{% endif %}{% if search %}search={{ search }}{% endif %}"
+           class="btn btn-secondary mb-3">
+            <i class="fa fa-arrow-left"></i> Volver
+        </a>
+    {% else %}
+        <a href="{% url 'puertas_list' %}" class="btn btn-secondary mb-3">
+            <i class="fa fa-arrow-left"></i> Volver
+        </a>
+    {% endif %}
+{% endwith %}
+
+    <h1 class="mb-4">
+        {% block title %}
+        {% if object %}
+            Editar Puerta: {{ object.puerta }}
+        {% else %}
+            Crear Puerta
+        {% endif %}
+        {% endblock %}
+    </h1>
+
+    <form method="post">
+        {% csrf_token %}
+    
+        
+            <div class="form-group col-md-6">
+            <label for="id_comunidad">Comunidad</label>
+            <select name="comunidad" id="id_comunidad" class="form-control">
+                {% if comunidades_usuario|length > 1 %}
+                <option value="" {% if not comunidad_seleccionada %}selected{% endif %}>-- Seleccione una comunidad --</option>
+                {% endif %}
+                {% for com in comunidades_usuario %}
+                <option
+                    value="{{ com.pk }}"
+                    {% if com.pk|stringformat:"s" == comunidad_seleccionada %}selected{% endif %}
+                >{{ com }}</option>
+                {% endfor %}
+            </select>
+
+            <input type="hidden" name="comunidad" id="id_comunidad_hidden" value="{{ comunidad_seleccionada }}">
+            </div>
+
+        
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="id_dispositivo">Dispositivo</label>
+                {{ form.dispositivo|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_puerta">Nombre Puerta</label>
+                {{ form.puerta|add_class:"form-control" }}
+                {% if form.puerta.errors %}
+                    <div class="text-danger">
+                        {{ form.puerta.errors|join:", " }}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_instalaciones">Instalaciones  *</label>
+                <small class="form-text" style="color: red;">Este campo no es obligatorio.</small>
+                {{ form.instalaciones|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_puerta">Número de Puerta del Dispositivo</label>
+                {{ form.numpuerta|add_class:"form-control" }}
+                {% if form.numpuerta.errors %}
+                    <div class="text-danger">
+                        {{ form.numpuerta.errors|join:", " }}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_segundos_puerta">Segundos de Apertura</label>
+                {{ form.segundos_puerta|add_class:"form-control" }}
+                {% if form.segundos_puerta.errors %}
+                    <div class="text-danger">
+                        {{ form.segundos_puerta.errors|join:", " }}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="form-group col-md-6">
+                <div class="form-check">
+                    {{ form.permitir_link|add_class:"form-check-input" }}
+                    <label class="form-check-label" for="{{ form.permitir_link.id_for_label }}">
+                        Permitir Link de Apertura Remota
+                    </label>
+                </div>
+                
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_tipo_acceso">Tipo de Acceso</label>
+                {{ form.tipo_acceso|add_class:"form-control" }}
+                {% if form.tipo_acceso.errors %}
+                    <div class="text-danger">
+                        {{ form.tipo_acceso.errors|join:", " }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group col-md-6">
+                <label for="id_descripcion">Descripción</label>
+                {{ form.descripcion|add_class:"form-control" }}
+            </div>
+        </div>
+        <br>
+        <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+    </form>
+    <br>
+
+    <br>    <br>    <br>    <br>    <br>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const comunidadField = document.getElementById('id_comunidad');  // Cambiado a comunidad_select
+        const dispositivoField = document.getElementById('id_dispositivo');
+        const instalacionesField = document.getElementById('id_instalaciones');
+        const comunidadHiddenField = document.getElementById('id_comunidad_hidden');  // Referencia al campo oculto
+    
+        dispositivoField.disabled = true;
+        instalacionesField.disabled = true;
+    
+        comunidadField.addEventListener('change', function() {
+            const comunidad = comunidadField.value;
+            comunidadHiddenField.value = comunidad;  // Actualizamos el campo oculto con la comunidad seleccionada
+    
+            if (comunidad) {
+                dispositivoField.disabled = false;
+                instalacionesField.disabled = false;
+                
+                // Fetch dispositivos
+                fetch('{% url "get_dispositivos" %}?comunidad=' + comunidad)
+                    .then(response => response.json())
+                    .then(data => {
+                        dispositivoField.innerHTML = '<option value="">Seleccione un dispositivo</option>';
+                        data.dispositivos.forEach(dispositivo => {
+                            const option = document.createElement('option');
+                            option.value = dispositivo.id;
+                            option.text = dispositivo.dispositivo;
+                            dispositivoField.add(option);
+                        });
+                    });
+    
+                // Fetch instalaciones
+                fetch('{% url "get_instalaciones" %}?comunidad=' + comunidad)
+                    .then(response => response.json())
+                    .then(data => {
+                        instalacionesField.innerHTML = '<option value="">Seleccione una instalación</option>';
+                        data.instalaciones.forEach(instalacion => {
+                            const option = document.createElement('option');
+                            option.value = instalacion.id;
+                            option.text = instalacion.nombre;
+                            instalacionesField.add(option);
+                        });
+                    });
+    
+            } else {
+                dispositivoField.disabled = true;
+                instalacionesField.disabled = true;
+                dispositivoField.innerHTML = '<option value="">Seleccione un dispositivo</option>';
+                instalacionesField.innerHTML = '<option value="">Seleccione una instalación</option>';
+            }
+        });
+
+        // Si hay datos POST (después de un error), simula el cambio para cargar los datos
+        if (comunidadField.value) {
+            comunidadField.dispatchEvent(new Event('change'));
+        }
+
+    });
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const numInput = document.getElementById('id_numpuerta');
+        numInput.addEventListener('input', function () {
+            if (parseInt(this.value) < 0) {
+                this.value = 0;
+            }
+        });
+    });
+</script>
+
+{% endblock %}

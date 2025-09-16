@@ -1,0 +1,1216 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+
+{% block content %}
+
+<div class="container mt-5">
+
+    {% if object %}
+    <div class="d-flex justify-content-start mb-3">
+        <button style="margin-right: 20px;" class="btn btn-secondary mr-2" onclick="mostrarBloque('bloqueLlaves')">
+            <i class="fa fa-key"></i> Llave
+        </button>
+        <button style="margin-right: 20px;" class="btn btn-primary mr-2" onclick="mostrarBloque('bloquePuertasAsociadas')">
+            <i class="fa fa-door-open"></i> Puertas Asociadas a Esta Llave
+        </button>
+        {% if can_create_delete_update %}
+        <button style="margin-right: 20px;" class="btn btn-success mr-2" onclick="mostrarBloque('bloquePermisosLlaves')">
+            <i class="fa fa-lock"></i> Permisos de Llaves
+        </button>
+        {% endif %}
+        <button style="margin-right: 20px;" class="btn btn-info mr-2" onclick="mostrarBloque('bloquePermisosTiposUsuarios')">
+            <i class="fa fa-users"></i> Puertas asociadas por tipo de usuario
+        </button>
+        <button style="margin-right: 20px;" class="btn btn-warning mr-2" onclick="mostrarBloque('bloquePermisosInstalacionesTiposUsuarios')">
+            <i class="fa fa-building"></i> Instalaciones asociadas por el tipo de usuario
+        </button>
+        <a href="{% url 'llaves_list' %}?comunidad={{ back_params.comunidad }}&search={{ back_params.search }}" class="btn btn-secondary mb-3">
+            <i class="fa fa-arrow-left"></i> Volver
+        </a>
+    </div>
+        
+        
+
+          <!-- Bloque Permisos de Tipos de Usuario -->
+  <div id="bloquePermisosTiposUsuarios" style="display:none;">
+      <h2>Puertas asociadas por Tipo de Usuario</h2>
+      <table class="table table-bordered">
+          <thead>
+              <tr>
+                  <th>Tipo Usuario</th>
+                  <th>Puerta</th>
+                  <th>Horario</th>
+              </tr>
+          </thead>
+          <tbody>
+              {% for permiso in permisos_tiposusuarios %}
+              <tr>
+                  <td>{{ permiso.tipo_usuario }}</td>
+                  <td>{{ permiso.puerta }}</td>
+                  <td>{{ permiso.horario }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                  <td colspan="2">No hay permisos de tipo de usuario para esta llave.</td>
+              </tr>
+              {% endfor %}
+          </tbody>
+      </table>
+  </div>
+
+  <!-- Bloque Permisos de Instalaciones por Tipo de Usuario -->
+  <div id="bloquePermisosInstalacionesTiposUsuarios" style="display:none;">
+      <h2>Instalaciones asociadas por Tipo de Usuario</h2>
+      <table class="table table-bordered">
+          <thead>
+              <tr>
+                  <th>Tipo Usuario</th>
+                  <th>Instalación</th>
+                  <th>Horario</th>
+              </tr>
+          </thead>
+          <tbody>
+              {% for permiso in permisos_instalaciones_tipo_usuarios %}
+              <tr>
+                  <td>{{ permiso.tipo_usuario }}</td>
+                  <td>{{ permiso.instalaciones }}</td>
+                  <td>{{ permiso.horario }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                  <td colspan="2">No hay permisos de instalaciones para este tipo de usuario.</td>
+              </tr>
+              {% endfor %}
+          </tbody>
+      </table>
+  </div>
+
+
+        <!-- Bloque Puertas Asociadas a Esta Llave -->
+        <div id="bloquePuertasAsociadas" style="display:none;">
+            <h2>Puertas Asociadas a la llave: {{ object.llave }}</h2>
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>COMUNIDAD</th>
+                        <th>PUERTA</th>
+                        <th>HORARIO</th>
+                        <th>ACCIONES</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for permiso in permisos %}
+                    <tr>
+                        <td>{{ permiso.puerta.dispositivo.comunidad }}</td>
+                        <td>{{ permiso.puerta }}</td>
+                        <td>{{ permiso.horario }}</td>
+                        {% if can_create_delete_update %}
+                        <td>
+                            <form method="post" action="{% url 'permisos_delete' permiso.pk %}" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="from" value="llave_update">
+                                <input type="hidden" name="llave_id" value="{{ permiso.llave.id }}">
+                                <button type="submit" class="btn btn-danger btn-sm">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3">No hay permisos asociados a esta llave.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+    {% if can_create_delete_update %}
+    <h4 class="mb-4">Añadir Puerta a Llave</h4>
+
+        <div class="form-group col-md-6">
+            <label for="comunidad_select">Comunidad</label>
+            <select id="comunidad_select" class="form-control" name="comunidad">
+                <option value="" >Seleccione una comunidad</option>
+                {% for comunidad in comunidades_disponibles %}
+                    <option value="{{ comunidad.id }}"
+                        {% if request.POST.comunidad == comunidad.id|stringformat:"s" or comunidad_preseleccionada and comunidad.id == comunidad_preseleccionada.id %}
+                            selected
+                        {% endif %}>
+                        {{ comunidad.comunidad }}
+                    </option>
+                {% endfor %}
+            </select>
+
+
+        </div>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      
+      <div class="form-row">
+
+        
+        <div class="form-group col-md-6">
+          <label for="id_puerta">Puerta</label>
+          <select name="{{ add_puerta_form.puerta.name }}"
+                  id="id_puerta"
+                  class="form-control">
+            <option value="">-- Seleccione una puerta --</option>
+            {% for puerta in add_puerta_form.fields.puerta.queryset %}
+            <option value="{{ puerta.id }}"
+                    data-comunidad="{{ puerta.dispositivo.comunidad.id }}"
+                    {% if puerta.id|stringformat:"s" == add_puerta_form.puerta.value|stringformat:"s" %}
+                      selected
+                    {% endif %}>
+              {{ puerta.puerta }}
+            </option>
+            {% endfor %}
+          </select>
+          <small id="puerta_error"
+                 class="text-danger"
+                 style="display: none;">
+            Esta puerta ya tiene un horario asignado a otra llave.
+          </small>
+        </div>
+
+        <div class="form-group col-md-6">
+          <label for="id_horario">Horario</label>
+          <select name="{{ add_puerta_form.horario.name }}"
+                  id="id_horario"
+                  class="form-control">
+            <option value="">-- Seleccionar Horario --</option>
+          </select>
+        </div>
+      </div>
+      <br>
+      <button type="submit" name="submit_add_puerta"  class="btn btn-primary">Añadir</button>
+    </form>
+    
+    {% endif %}
+
+
+        </div>
+        
+        <!-- Bloque Permisos de Llaves -->
+        <div id="bloquePermisosLlaves" style="display:none;">
+            <h2>Permisos de Llaves asociado a la llave: {{ object.llave }}</h2>
+            <table class="table table-bordered">
+            <thead>
+                <tr>
+                <th>Comunidad</th>
+                <th>Instalación</th>
+                <th>Horario</th>
+                <th>Estado de la Petición</th>
+                <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for permiso in permisosllaves %}
+                      <tr
+            data-inst="{{ permiso.instalaciones.id }}"
+            data-hor="{{ permiso.horario.id }}"
+        >
+                    <td>{{ permiso.instalaciones.comunidad }}</td>
+                    <td>{{ permiso.instalaciones.nombre }}</td>
+                    <td>{{ permiso.horario.nombre }}</td>
+                    <td>{{ estado_permisos|default_if_none:"Desconocido"|dict_get:permiso.id }}</td>
+                    <td>
+                    <form method="post" action="{% url 'llaves_update' pk=object.pk %}" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="hidden" name="permiso_llave_id" value="{{ permiso.id }}">
+                        <button type="submit" name="delete_permiso_llave" class="btn btn-danger btn-sm">
+                        <i class="fa fa-trash"></i>
+                        </button>
+                    </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">No hay permisos de llaves para esta llave.</td></tr>
+                {% endfor %}
+            </tbody>
+            </table>
+
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Paginación de permisos">
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Anterior">
+                    &laquo;
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                {% if num == page_obj.number %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% else %}
+                    <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                    </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Siguiente">
+                    &raquo;
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+                {% endif %}
+            </ul>
+            </nav>
+            {% endif %}
+
+            <h2>Añadir Permiso de Instalación a Llave</h2>
+
+            <div class="form-group col-md-6">
+                <label for="comunidad_permiso_select">Comunidad</label>
+                <select id="comunidad_permiso_select" class="form-control" name="comunidad_permiso">
+                    <option value="">Seleccione una comunidad</option>
+                    {% for comunidad in comunidades_disponibles %}
+                        <option value="{{ comunidad.id }}"
+                            {% if request.POST.comunidad == comunidad.id|stringformat:"s" or comunidad_preseleccionada and comunidad.id == comunidad_preseleccionada.id %}
+                                selected
+                            {% endif %}>
+                            {{ comunidad.comunidad }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+
+            </div>
+
+            <form method="post">
+            {% csrf_token %}
+            <div class="form-row">
+                <!-- Instalación -->
+                <div class="form-group col-md-6">
+                <label for="id_instalacion">Instalación</label>
+                <select id="id_instalacion"
+                        name="instalacion"
+                        class="form-control">
+                    <option value="">-- Seleccionar Instalación --</option>
+                    {% for inst in instalaciones %}
+                    <option value="{{ inst.id }}"
+                            data-comunidad="{{ inst.comunidad.id }}">
+                        {{ inst.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+                </div>
+
+                <!-- Horario -->
+                <div class="form-group col-md-6">
+                <label for="id_horario_instalacion">Horario</label>
+                <select id="id_horario_instalacion"
+                        name="horario"
+                        class="form-control">
+                    <option value="">-- Seleccionar Horario --</option>
+                    {% for h in horarios %}
+                    <option value="{{ h.id }}"
+                            data-comunidad="{{ h.comunidad.id }}">
+                        {{ h.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+                </div>
+            </div>
+
+            <br>
+            <small id="dup_error" class="text-danger" style="display:none;">
+            Este permiso (instalación + horario) ya está asignado a esta llave.
+            </small>
+
+            <button type="submit"
+                    name="add_permiso_llave"
+                    class="btn btn-primary">
+                Añadir Permiso
+            </button>
+            </form>
+
+            <br><br><br>
+              <h4>Añadir Permisos por Nombre</h4>
+        <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-row">
+            <div class="form-group col-md-6">
+            <label for="bulk_instalacion_name">Nombre Instalación</label>
+            <input
+                type="text"
+                id="bulk_instalacion_name"
+                name="bulk_instalacion_name"
+                class="form-control"
+                placeholder="Ej: ENTRADAS"
+                required
+            >
+            </div>
+            <div class="form-group col-md-6">
+            <label for="bulk_horario_name">Nombre Horario</label>
+            <input
+                type="text"
+                id="bulk_horario_name"
+                name="bulk_horario_name"
+                class="form-control"
+                placeholder="Ej: GENERAL"
+                required
+            >
+            </div>
+        </div>
+        <br>
+        <button
+            type="submit"
+            name="bulk_add_permisos"
+            class="btn btn-secondary"
+        >
+            Añadir Permisos Masivos
+        </button>
+        </form>
+<br><br><br>
+        {% endif %}
+
+        </div>
+        <br>
+    
+
+        
+
+
+<div id="bloqueLlaves" class="container mt-5" style="{% if object %}display: none;{% else %}display: block;{% endif %}">
+    {% if not object %}
+    <a href="{% url 'llaves_list' %}" class="btn btn-secondary mb-3">
+    <i class="fa fa-arrow-left"></i> Volver
+    </a>
+    {% endif %}
+
+    <h1 class="mb-4">
+    {% block title %}
+    {% if object %}
+        Editar Llave {{ object.llave }} de {{ object.usuario }}
+    {% else %}
+        Crear Llave
+    {% endif %}
+    {% endblock %}
+    </h1>
+
+    <!-- Mostrar comunidad fija en modo edición -->
+    {% if object and comunidad_fija %}
+    <div class="form-group col-md-6">
+        <label for="comunidad_select">Comunidad</label>
+        <select id="comunidad_select" class="form-control" name="comunidad" {% if object %}disabled="true"{% endif %}>
+            <option value="">Seleccione una comunidad</option>
+            {% for comunidad in comunidades_disponibles %}
+                <option value="{{ comunidad.id }}"
+                    {% if request.POST.comunidad == comunidad.id|stringformat:"s" or comunidad_preseleccionada and comunidad.id == comunidad_preseleccionada.id %}
+                        selected
+                    {% endif %}>
+                    {{ comunidad.comunidad }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+
+    <!-- Selector de comunidad solo en modo creación -->
+    {% if not object %}
+    <div class="form-group col-md-6">
+        <label for="comunidad_select">Comunidad</label>
+        <select id="comunidad_select" class="form-control" name="comunidad">
+            <option value="">Seleccione una comunidad</option>
+            {% for comunidad in comunidades_disponibles %}
+                <option value="{{ comunidad.id }}"
+                    {% if request.POST.comunidad == comunidad.id|stringformat:"s" or comunidad_preseleccionada and comunidad.id == comunidad_preseleccionada.id %}
+                        selected
+                    {% endif %}>
+                    {{ comunidad.comunidad }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} text-danger">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+
+        <!-- Campo oculto para comunidad en modo edición -->
+        {% if object and comunidad_fija %}
+        <input type="hidden" name="comunidad" value="{{ comunidad_fija.id }}">
+        {% else %}
+        <!-- CAMPO OCULTO que se sincroniza con el select en modo creación -->
+        <input type="hidden" name="comunidad" id="comunidad_hidden"
+               value="{% if request.POST.comunidad %}{{ request.POST.comunidad }}{% elif comunidad_preseleccionada %}{{ comunidad_preseleccionada.id }}{% endif %}">
+        {% endif %}
+
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="id_llave">Llave</label>
+                {{ form.llave|add_class:"form-control"}}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_descripcion">Descripción</label>
+                {{ form.descripcion|add_class:"form-control" }}
+            </div>
+            
+            <div class="form-group col-md-6">
+                <div class="row">
+                    <div class="col-md-4">
+                        <label for="id_codigo">Código</label>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="hex_codigo">Código Hexadecimal</label>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="hex_invertido">Hexadecimal Invertido</label>
+                    </div>
+                </div>
+            
+                <div class="row">
+                    <div class="col-md-4">
+                        {{ form.codigo|add_class:"form-control" }}
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" id="hex_codigo" name="codigo_hex" class="form-control" placeholder="Código Hex" />
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" id="hex_invertido" name="codigo_hex_invertido" class="form-control" placeholder="Hex Invertido" />
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group col-md-6">
+                <label for="id_usuario">Usuario</label>
+                <select id="id_usuario" name="usuario" class="form-control">
+                    <option value="">Seleccione un usuario</option>
+                    {% if object and usuarios_comunidad %}
+                        <!-- En modo edición, cargar usuarios de la comunidad fija -->
+                        {% for usuario_com in usuarios_comunidad %}
+                            <option value="{{ usuario_com.usuario.id }}" 
+                                {% if form.usuario.value == usuario_com.usuario.id %}selected{% endif %}>
+                                {{ usuario_com.usuario.username }}
+                            </option>
+                        {% endfor %}
+                    {% elif form.usuario.value %}
+                        <!-- Mantener usuario seleccionado en caso de error -->
+                        <option value="{{ form.usuario.value }}" selected>{{ object.usuario.username }}</option>
+                    {% endif %}
+                </select>
+                
+                <!-- Mensaje de advertencia para usuarios con múltiples comunidades -->
+                <div id="multiCommunityWarning" class="alert alert-warning mt-2" style="display: none;">
+                    <i class="fa fa-exclamation-triangle"></i> 
+                    Este usuario pertenece a múltiples comunidades. No se puede asignar la llave.
+                </div>
+            </div>
+
+            <div class="form-group col-md-6 d-flex align-items-center">
+                <div class="form-check me-3">
+                    {{ form.activo|add_class:"form-check-input" }}
+                    <label for="id_activo" class="form-check-label ms-1">Activo</label>
+                </div>
+                <div class="form-check">
+                    {{ form.rota|add_class:"form-check-input" }}
+                    <label for="id_rota" class="form-check-label ms-1">Llave Rota</label>
+                </div>
+            </div>
+
+            
+            {% if object %}
+            <div class="form-group col-md-6">
+                <label for="id_comentario_baja">Motivo de Baja</label>
+                {{ form.comentario_baja|add_class:"form-control" }}
+            </div>
+            
+            <div class="form-group col-md-6">
+                <label>Fecha de Creación</label>
+                <p class="form-control-plaintext">{{ object.fecha_creacion }}</p>
+            </div>
+            <div class="form-group col-md-6">
+                <label>Fecha de Baja</label>
+                <p class="form-control-plaintext">
+                    {% if object.fecha_baja %}
+                        {{ object.fecha_baja }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </p>
+            </div>
+            {% endif %}
+
+
+        </div>
+        <br>
+    
+
+        <button type="submit" id="submitBtn" class="btn btn-primary">
+            {% if object %}Actualizar{% else %}Crear{% endif %}
+        </button>
+
+        {% if object %}
+        {% if object.activo %}
+            <button type="submit" name="desactivar_llave" class="btn btn-outline-danger ms-2">
+                <i class="fa fa-power-off"></i> Desactivar llave
+            </button>
+        {% else %}
+            <button type="submit" name="activar_llave" class="btn btn-outline-success ms-2">
+                <i class="fa fa-check-circle"></i> Activar llave
+            </button>
+        {% endif %}
+
+        {% if object %}
+            {% if object.rota %}
+                <button type="submit" name="desmarcar_rota" class="btn btn-outline-warning ms-2">
+                    <i class="fas fa-tools"></i> Marcar como reparada
+                </button>
+            {% else %}
+                <button type="submit" name="marcar_rota" class="btn btn-outline-dark ms-2">
+                    <i class="fas fa-unlink"></i> Marcar como rota
+                </button>
+            {% endif %}
+        {% endif %}
+
+
+{% endif %}
+
+
+
+
+        <br><br><br>
+    </form>
+<br>
+
+    {% if user.is_authenticated %}
+    {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador' or user.userprofile.nivel_usuario == 'Gestor Avanzado' %}
+       <div id="btn-mostrar-dispositivos" style="display: none">
+            <button class="btn btn-info" onclick="mostrarDispositivos()">Mostrar Dispositivos de esta Comunidad</button>
+        </div>
+
+        <div id="tabla-dispositivos" class="mt-4"></div>
+        <div id="historico-dispositivo" class="mt-4"></div>
+    {% endif %}
+    {% endif %}
+
+        <br><br><br><br><br><br><br><br><br><br>
+</div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const select = document.getElementById('comunidad_select');
+            const hidden = document.getElementById('comunidad_hidden');
+
+            function sync() {
+                hidden.value = select.value;
+            }
+
+            // sincronizar al cargar
+            sync();
+
+            // sincronizar al cambiar
+            select.addEventListener('change', sync);
+        });
+    </script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const comunidadSelect = document.getElementById('comunidad_select');  // ID correcto
+            const botonMostrar = document.getElementById('btn-mostrar-dispositivos');
+            const tablaDispositivos = document.getElementById('tabla-dispositivos');
+            const historicoDiv = document.getElementById('historico-dispositivo');
+    
+            function checkComunidad() {
+                if (comunidadSelect.value) {
+                    botonMostrar.style.display = 'block';
+                } else {
+                    botonMostrar.style.display = 'none';
+                    tablaDispositivos.innerHTML = '';
+                    historicoDiv.innerHTML = '';
+                }
+            }
+    
+            comunidadSelect.addEventListener('change', checkComunidad);
+    
+            // Ejecutar al cargar (para modo edición)
+            checkComunidad();
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const comunidadSelect = document.getElementById('comunidad_select');
+            const botonMostrar = document.getElementById('btn-mostrar-dispositivos');
+
+            function checkComunidad() {
+                if (comunidadSelect.value) {
+                    botonMostrar.style.display = 'block';
+                    mostrarDispositivos(); // Mostrar directamente
+                } else {
+                    botonMostrar.style.display = 'none';
+                }
+            }
+
+            checkComunidad();
+        });
+    
+
+        function mostrarDispositivos() {
+            const comunidadId = document.getElementById('comunidad_select').value;
+            fetch(`/backend/dispositivos_por_comunidad/${comunidadId}/`)
+                .then(res => res.text())
+                .then(html => {
+                    document.getElementById('tabla-dispositivos').innerHTML = html;
+                    document.getElementById('historico-dispositivo').innerHTML = '';
+                });
+        }
+    
+    
+        function refrescarHistorico(dispositivoId) {
+            const boton = document.getElementById(`btn-refrescar-${dispositivoId}`);
+            const spinner = document.getElementById(`spinner-${dispositivoId}`);
+            const texto = document.getElementById(`texto-boton-${dispositivoId}`);
+            if (!boton || !spinner || !texto) return;
+
+            let segundos = 10;
+
+            boton.disabled = true;
+            spinner.classList.remove('d-none');
+            texto.textContent = `Esperando... (${segundos}s)`;
+
+            const intervalo = setInterval(() => {
+                segundos--;
+                if (segundos > 0) {
+                    texto.textContent = `Esperando... (${segundos}s)`;
+                } else {
+                    clearInterval(intervalo);
+                    texto.textContent = 'Refrescar Histórico';
+                    boton.disabled = false;
+                    spinner.classList.add('d-none');
+                    verHistorico(dispositivoId);
+                }
+            }, 1000);
+
+            fetch(`/backend/crear_peticion_historico/${dispositivoId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                alert(data.message || 'Petición enviada');
+            });
+        }
+
+    </script>
+
+
+
+  <script>
+      function mostrarBloque(bloqueId) {
+          const bloques = [
+              'bloqueLlaves', 
+              'bloquePuertasAsociadas', 
+              'bloquePermisosLlaves', 
+              'bloquePermisosTiposUsuarios', 
+              'bloquePermisosInstalacionesTiposUsuarios'
+          ];
+          bloques.forEach(function(bloque) {
+              document.getElementById(bloque).style.display = 'none';
+          });
+          document.getElementById(bloqueId).style.display = 'block';
+      }
+  </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const comunidadSelect = document.getElementById('comunidad_select');  // Selecciona el elemento del DOM para la comunidad.
+            const usuarioField = document.getElementById('id_usuario');  // Selecciona el campo del DOM donde se mostrarán los usuarios.
+        
+            // Añade un event listener para detectar cambios en el dropdown de la comunidad.
+            comunidadSelect.addEventListener('change', function() {
+                const comunidadId = comunidadSelect.value;  // Obtiene el ID de la comunidad seleccionada.
+                
+                if (comunidadId) {  // Verifica si se ha seleccionado una comunidad.
+                    // Realiza una solicitud GET al servidor para obtener los usuarios de la comunidad seleccionada.
+                    fetch(`/backend/get_usuarios/?comunidad=${comunidadId}`)
+                    .then(response => {
+                            // Verifica si la respuesta del servidor es correcta.
+                            if (!response.ok) {
+                                throw new Error('Error en la respuesta del servidor');  // Lanza un error si la respuesta no es correcta.
+                            }
+                            return response.json();  // Convierte la respuesta a JSON.
+                        })
+                        .then(data => {
+                            // Limpia el campo de usuario y añade la opción por defecto.
+                            usuarioField.innerHTML = '<option value="">Seleccione un usuario</option>'; 
+                            
+                            // Itera sobre la lista de usuarios y añade cada usuario como una opción al campo de usuario.
+                            data.usuarios.forEach(usuario => {
+                                const option = document.createElement('option');  // Crea un nuevo elemento <option>.
+                                option.value = usuario.usuario_id;  // Asigna el ID del usuario como el valor de la opción.
+                                option.text = usuario.usuario__username;  // Asigna el nombre del usuario como el texto de la opción.
+                                usuarioField.add(option);  // Añade la opción al campo de usuario.
+                            });
+                        })
+                        .catch(error => {
+                            // Maneja los errores de la solicitud, mostrando un mensaje de error en el campo de usuario.
+                            console.error('Error al cargar los usuarios:', error);
+                            usuarioField.innerHTML = '<option value="">Error al cargar usuarios</option>';
+                        });
+                } else {
+                    // Si no se selecciona una comunidad, muestra solo la opción por defecto.
+                    usuarioField.innerHTML = '<option value="">Seleccione un usuario</option>';
+                }
+            });
+        });
+        </script>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        {% if object %}
+            mostrarBloque('bloqueLlaves');
+        {% endif %}
+    });
+</script>
+
+
+
+
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // —————— Sincronización de campos ——————
+    let updating = false;
+    const decIn  = document.getElementById('id_codigo');
+    const hexIn  = document.getElementById('hex_codigo');
+    const invIn  = document.getElementById('hex_invertido');
+
+    function syncFromDecimal() {
+      if (updating) return;
+      updating = true;
+      const d = decIn.value;
+      if (!/^\d+$/.test(d)) {
+        hexIn.value = invIn.value = '';
+        updating = false;
+        return;
+      }
+      const h = parseInt(d,10).toString(16).toUpperCase().padStart(8,'0');
+      hexIn.value = h;
+      let inv = '';
+      for (let i=0; i<h.length; i+=2) inv = h.substr(i,2) + inv;
+      invIn.value = inv;
+      updating = false;
+    }
+
+    function syncFromHex() {
+      if (updating) return;
+      updating = true;
+      let h = hexIn.value.toUpperCase().replace(/[^0-9A-F]/g, '');
+      // Ya no forzamos que tenga longitud par:
+      // if (h.length % 2) h = '0' + h;
+      hexIn.value = h;
+
+      // Calculamos el invertido a partir de h (directamente, sin padding)
+      let inv = '';
+      for (let i = 0; i < h.length; i += 2) {
+        inv = h.substr(i, 2) + inv;
+      }
+      invIn.value = inv;
+
+      // Convertimos h a decimal, aunque tenga longitud impar
+      const num = parseInt(h, 16);
+      decIn.value = isNaN(num) ? '' : num;
+      updating = false;
+    }
+
+    function syncFromInvertido() {
+      if (updating) return;
+      updating = true;
+      let inv = invIn.value.toUpperCase().replace(/[^0-9A-F]/g,'');
+      if (inv.length % 2) inv = '0'+inv;
+      let h = '';
+      for (let i=inv.length; i>0; i-=2) h += inv.substr(i-2,2);
+      hexIn.value = h;
+      const num = parseInt(h,16);
+      decIn.value = isNaN(num)? '' : num;
+      updating = false;
+    }
+
+    decIn .addEventListener('input', syncFromDecimal);
+    hexIn .addEventListener('input', syncFromHex);
+    invIn .addEventListener('input', syncFromInvertido);
+
+    // Inicializar
+    syncFromDecimal();
+
+    // —————— Botones “Asignar” ——————
+    function updateAssignButtons(container = document) {
+      container.querySelectorAll('.asignar-codigo, .asignar-hex').forEach(btn => {
+        const code = btn.getAttribute('data-codigo') || '';
+        const isDec = btn.classList.contains('asignar-codigo');
+        if (!code) {
+          btn.disabled = true;
+        } else if (isDec && /[^0-9]/.test(code)) {
+          btn.disabled = true;
+        } else {
+          btn.disabled = false;
+        }
+      });
+    }
+    updateAssignButtons();
+
+    // Funciones globales para los onclick
+    window.asignarCodigo = function(code) {
+      decIn.value = code;
+      decIn.dispatchEvent(new Event('input'));
+    };
+
+    window.asignarCodigoHexadecimal = function(code) {
+      // 1) Limpiar ceros iniciales
+      const clean = code.replace(/^0+/, '') || '0';
+      // 2) Poner en hex y en invertido sin repad
+      hexIn.value = clean;
+      let inv = '';
+      for (let i=clean.length; i>0; i-=2) {
+        inv += clean.substr(i-2,2);
+      }
+      invIn.value = inv;
+      // 3) Actualizar decimal
+      const num = parseInt(clean,16);
+      decIn.value = isNaN(num)? '' : num;
+      // 4) Reaplicar sincronizaciones a nivel visual
+      updateAssignButtons();
+    };
+
+    // —————— Histórico dinámico ——————
+    window.verHistorico = function(dispositivoId) {
+      fetch(`/backend/ver_historico_dispositivo/${dispositivoId}/`)
+        .then(r=>r.text())
+        .then(html=>{
+          const tgt = document.getElementById('historico-dispositivo');
+          tgt.innerHTML = html;
+          updateAssignButtons(tgt);
+        });
+    };
+
+    
+    
+  });
+
+  
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const comSel   = document.getElementById('comunidad_select');
+  // guardamos las opciones reales (sin placeholder)
+  const origOpts = Array.from(comSel.options).filter(o => o.value);
+
+  function loadComunidadesOnce(e) {
+    // si aún sólo tenemos el placeholder, lo rellenamos
+    if (comSel.options.length === 0) {
+      origOpts.forEach(o => comSel.appendChild(o.cloneNode(true)));
+    }
+    comSel.removeEventListener('mousedown', loadComunidadesOnce);
+  }
+
+  // cargamos en el primer click (mousedown) **antes** de que el select se abra
+  comSel.addEventListener('mousedown', loadComunidadesOnce);
+});
+</script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const comunidadSelect = document.getElementById('comunidad_select');
+  const puertaSelect    = document.getElementById('id_puerta');
+  const horarioSelect   = document.getElementById('id_horario');
+  // Guardamos las puertas originales (sin placeholder)
+  const originalPuertas = Array.from(puertaSelect.options).filter(opt => opt.value);
+
+  function resetPuertas() {
+    puertaSelect.innerHTML = '<option value="">-- Seleccione una puerta --</option>';
+    puertaSelect.disabled  = true;
+  }
+  function resetHorarios() {
+    horarioSelect.innerHTML = '<option value="">-- Seleccionar Horario --</option>';
+    horarioSelect.disabled  = true;
+  }
+
+  function filtrarPuertas() {
+    const comunidadId = comunidadSelect.value;
+    resetPuertas();
+    resetHorarios();
+    if (!comunidadId) return;
+    originalPuertas
+      .filter(opt => opt.dataset.comunidad === comunidadId)
+      .forEach(opt => puertaSelect.appendChild(opt.cloneNode(true)));
+    puertaSelect.disabled = false;
+  }
+
+  // función que pide al servidor los horarios de la puerta dada
+  function loadHorarios() {
+    const pid = puertaSelect.value;
+    horarioSelect.innerHTML = '<option value="">-- Seleccionar Horario --</option>';
+    horarioSelect.disabled  = true;
+    if (!pid) return;
+    fetch("{% url 'get_horarios' %}?puerta=" + encodeURIComponent(pid))
+      .then(res => res.ok ? res.json() : Promise.reject(res))
+      .then(data => {
+        data.horarios.forEach(h => {
+          const opt = document.createElement('option');
+          opt.value = h.id;
+          opt.text  = h.nombre;
+          horarioSelect.add(opt);
+        });
+        horarioSelect.disabled = false;
+      })
+      .catch(err => {
+        console.error('Error cargando horarios:', err);
+      });
+  }
+
+  // Conectar eventos
+  comunidadSelect.addEventListener('change', filtrarPuertas);
+  puertaSelect.addEventListener('change', loadHorarios);
+
+  // Inicializar todo al cargar
+  resetPuertas();
+  resetHorarios();
+  filtrarPuertas();
+  // si hubiera puerta ya seleccionada al renderizar (edición), recargamos horarios
+  if (puertaSelect.value) loadHorarios();
+});
+</script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const comSel  = document.getElementById('comunidad_permiso_select');
+  const instSel = document.getElementById('id_instalacion');
+  const horSel  = document.getElementById('id_horario_instalacion');
+
+  // Guardamos las opciones originales (sin placeholder)
+  const origInsts = Array.from(instSel.options).filter(o => o.value);
+  const origHors  = Array.from(horSel.options).filter(o => o.value);
+
+  // Funciones de reset
+  function resetInsts() {
+    instSel.innerHTML = '<option value="">-- Seleccionar Instalación --</option>';
+    instSel.disabled  = true;
+  }
+  function resetHors() {
+    horSel.innerHTML = '<option value="">-- Seleccionar Horario --</option>';
+    horSel.disabled  = true;
+  }
+
+  // Al cambiar Comunidad -> filtramos Instalaciones + Horarios
+  comSel.addEventListener('change', () => {
+    const cid = comSel.value;
+    resetInsts();
+    resetHors();
+    if (!cid) return;
+
+    // Filtrar instalaciones
+    origInsts
+      .filter(opt => opt.dataset.comunidad === cid)
+      .forEach(opt => instSel.appendChild(opt.cloneNode(true)));
+    instSel.disabled = false;
+
+    // Filtrar horarios
+    origHors
+      .filter(opt => opt.dataset.comunidad === cid)
+      .forEach(opt => horSel.appendChild(opt.cloneNode(true)));
+    horSel.disabled = false;
+  });
+
+  // Estado inicial: todo bloqueado
+  resetInsts();
+  resetHors();
+
+  // Si vengo de edición y ya había comunidad seleccionada, disparo el change
+  if (comSel.value) {
+    comSel.dispatchEvent(new Event('change'));
+  }
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const instSel   = document.getElementById('id_instalacion');
+  const horSel    = document.getElementById('id_horario_instalacion');
+  const submitBtn = document.querySelector('button[name="add_permiso_llave"]');
+  const errorMsg  = document.getElementById('dup_error');
+
+  // 1) Leemos todas las filas que tienen data-inst y data-hor
+  const existing = Array.from(
+    document.querySelectorAll('#bloquePermisosLlaves tbody tr[data-inst][data-hor]')
+  ).map(tr => ({
+    inst: tr.dataset.inst,
+    hor:  tr.dataset.hor
+  }));
+
+  function checkDuplicate(){
+    const i = instSel.value;
+    const h = horSel.value;
+    if (!i || !h) {
+      submitBtn.disabled = false;
+      errorMsg.style.display = 'none';
+      return;
+    }
+    const dup = existing.some(e => e.inst === i && e.hor === h);
+    submitBtn.disabled = dup;
+    errorMsg.style.display = dup ? 'block' : 'none';
+  }
+
+  instSel.addEventListener('change', checkDuplicate);
+  horSel .addEventListener('change', checkDuplicate);
+
+  // Y al cargar por si estuvieras en edición
+  checkDuplicate();
+});
+</script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // —————— Delegamos el click para cualquier botón asignar ——————
+  document.addEventListener('click', e => {
+    // ¿ha clicado en un .asignar-codigo o un .asignar-hex (o en uno de sus hijos)?
+    const btn = e.target.closest('.asignar-codigo, .asignar-hex');
+    if (!btn) return;
+
+    // guardamos contenido original
+    const original = btn.innerHTML;
+    // ponemos spinner + texto
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Copiado!';
+    btn.disabled = true;
+
+    // tras 2 segundos restauramos
+    setTimeout(() => {
+      btn.innerHTML = original;
+      btn.disabled = false;
+    }, 2000);
+  });
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const usuarioSelect = document.getElementById('id_usuario');
+    const submitButton = document.getElementById('submitBtn');
+    const multiCommunityWarning = document.getElementById('multiCommunityWarning');
+    const isEditMode = {% if object %}true{% else %}false{% endif %};
+    
+ // Solo en modo creación, manejar la sincronización de comunidad
+  if (!isEditMode) {
+    const comunidadSelect = document.getElementById("comunidad_select")
+    const comunidadHidden = document.getElementById("comunidad_hidden")
+
+    function syncComunidad() {
+      if (comunidadHidden) {
+        comunidadHidden.value = comunidadSelect.value
+      }
+    }
+
+    // FUNCIÓN PARA CARGAR USUARIOS
+    function cargarUsuarios(comunidadId) {
+      if (comunidadId) {
+        fetch(`/backend/get_usuarios/?comunidad=${comunidadId}`)
+          .then((response) => response.json())
+          .then((data) => {
+            usuarioSelect.innerHTML = '<option value="">Seleccione un usuario</option>'
+            data.usuarios.forEach((usuario) => {
+              const option = document.createElement("option")
+              option.value = usuario.usuario_id
+              option.text = usuario.usuario__username
+              usuarioSelect.add(option)
+            })
+          })
+          .catch((error) => {
+            console.error("Error al cargar usuarios:", error)
+            usuarioSelect.innerHTML = '<option value="">Error al cargar usuarios</option>'
+          })
+      } else {
+        usuarioSelect.innerHTML = '<option value="">Seleccione un usuario</option>'
+      }
+    }
+
+    // Cargar usuarios cuando cambie la comunidad
+    comunidadSelect.addEventListener("change", function () {
+      syncComunidad()
+      cargarUsuarios(this.value)
+    })
+
+    // Sincronizar al cargar
+    syncComunidad()
+
+    // CARGAR USUARIOS AL INICIALIZAR SI YA HAY COMUNIDAD SELECCIONADA
+    if (comunidadSelect.value) {
+      cargarUsuarios(comunidadSelect.value)
+    }
+  }
+
+  // Función para verificar comunidades del usuario (tanto en creación como edición)
+  function verificarComunidadesUsuario() {
+    const usuarioId = usuarioSelect.value
+
+    if (!usuarioId) {
+      submitButton.disabled = false
+      multiCommunityWarning.style.display = "none"
+      return
+    }
+
+    fetch(`/backend/verificar_comunidades_usuario/${usuarioId}/`)
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.comunidades_count > 1) {
+          submitButton.disabled = true
+          multiCommunityWarning.style.display = "block"
+        } else {
+          submitButton.disabled = false
+          multiCommunityWarning.style.display = "none"
+        }
+      })
+      .catch((error) => {
+        console.error("Error al verificar comunidades:", error)
+      })
+  }
+
+  // Escuchar cambios en el select de usuario
+  usuarioSelect.addEventListener("change", verificarComunidadesUsuario)
+
+  // Verificar al cargar la página
+  if (usuarioSelect.value) {
+    verificarComunidadesUsuario()
+  }
+});
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const rotaCheckbox = document.getElementById('id_rota');
+        const activoCheckbox = document.getElementById('id_activo');
+
+        if (rotaCheckbox && activoCheckbox) {
+            rotaCheckbox.addEventListener('change', function () {
+                if (this.checked) {
+                    activoCheckbox.checked = false;
+                }
+            });
+        }
+    });
+</script>
+
+{% endblock %}

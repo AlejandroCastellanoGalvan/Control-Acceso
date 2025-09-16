@@ -1,0 +1,49 @@
+{% extends "sidebar.html" %}
+
+{% load form_tags %}
+
+{% block title %}Lista de Usuarios{% endblock %}
+
+{% block content %}
+<h1>Usuarios</h1>
+<a href="{% url 'usuario_create' %}" class="btn btn-primary my-3">
+    <i class="fa fa-user-plus"></i> Crear Usuario
+</a>
+
+<table class="table table-bordered table-hover">
+    <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>Email</th>
+            <th>User</th>
+            <th>Tipo de Usuario</th>
+            <th>Es Staff</th>
+            <th>Es SuperUsuario</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for usuario in usuarios %}
+        <tr>
+            <td>{{ usuario.nombre }}</td>
+            <td>{{ usuario.email }}</td>
+            <td>{{ usuario.user }}</td>
+            <td>{{ usuario.tipousuario }}</td>
+            <td>{{ usuario.is_superuser }}</td>
+            <td>{{ usuario.is_staff }}</td>
+
+            <td>
+                <a href="{% url 'usuario_update' usuario.pk %}" class="btn btn-warning btn-sm">
+                    <i class="fa fa-edit"></i>
+                </a>
+                <a href="{% url 'usuario_delete' usuario.pk %}" class="btn btn-danger btn-sm">
+                    <i class="fa fa-trash"></i>
+
+                </a>
+            </td>
+
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+    <div class="container-fluid">
+        <div class="d-flex">
+            <a href="{% url 'AperturaPinHorario_create' %}" class="btn btn-primary my-3">
+                <i class="fa fa-plus"></i> Crear Apertura Pin Horarios
+            </a>
+        </div>
+        <h3>Lista de Apertura Pin Horarios</h3>
+        <hr>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>Puerta</th>
+                        <th>Horario</th>
+                        <th>Pin</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in AperturaPinHorario %}
+                    <tr>
+                        <td>{{ item.puerta }}</td>
+                        <td>{{ item.horario }}</td>
+                        <td>{{ item.pin }}</td>
+                        <td>
+                            <a href="{% url 'AperturaPinHorario_update' item.pk %}" class="btn btn-warning btn-sm">
+                                <i class="fa fa-edit"></i>
+                            </a>
+                            <a href="{% url 'AperturaPinHorario_delete' item.pk %}" class="btn btn-danger btn-sm">
+                                <i class="fa fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

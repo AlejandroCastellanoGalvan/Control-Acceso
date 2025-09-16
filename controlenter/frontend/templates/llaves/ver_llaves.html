@@ -1,0 +1,723 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    /* Variables para consistencia */
+    :root {
+        --primary-color: #4CAF50;
+        --primary-dark: #45a049;
+        --primary-light: #81c784;
+        --primary-gradient: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        --secondary-gradient: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        --danger-color: #f44336;
+        --danger-gradient: linear-gradient(135deg, #f44336 0%, #e53935 100%);
+        --info-color: #2196F3;
+        --info-gradient: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+        --success-color: #4CAF50;
+        --success-gradient: linear-gradient(135deg, #4CAF50 0%, #388E3C 100%);
+        --warning-color: #FF9800;
+        --warning-gradient: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);
+        --card-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        --card-shadow-hover: 0 15px 30px rgba(0, 0, 0, 0.15);
+        --border-radius: 12px;
+        --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        --navbar-height: 60px;
+    }
+
+    /* 2) Haz que el contenedor principal ocupe 100vh menos esos 114px */
+    .col-sm-12 {
+        background: linear-gradient(135deg, #f1f8e9 0%, #e8f5e8 100%);
+        min-height: calc(100vh - var(--navbar-height));
+        /* Borra cualquier altura fija (height: 100%) que estuviera */
+        width: 100%;
+        margin: 0;
+        overflow-x: hidden;
+        box-sizing: border-box;
+    }
+
+    /* Estilos generales */
+    .keys-container {
+        margin-top: 20px;
+    }
+
+    .page-title {
+        font-weight: 700;
+        color: var(--primary-color);
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .page-title i {
+        font-size: 1.8rem;
+    }
+
+    .section-title {
+        font-weight: 600;
+        color: var(--primary-color);
+        margin: 2.5rem 0 1.5rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid var(--primary-light);
+    }
+
+    /* Botones de filtro */
+    .filter-buttons {
+        margin-bottom: 2rem;
+    }
+        /* Filtros y búsqueda */
+    .filters-container {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--card-shadow);
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .search-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .search-group {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-grow: 1;
+        max-width: 500px;
+    }
+
+    .search-label {
+        font-weight: 600;
+        color: #4b5563;
+        white-space: nowrap;
+    }
+
+    .search-input-group {
+        display: flex;
+        flex-grow: 1;
+    }
+
+    .search-input {
+        flex-grow: 1;
+        padding: 0.6rem 1rem;
+        border: 2px solid #e5e7eb;
+        border-right: none;
+        border-top-left-radius: 8px;
+        border-bottom-left-radius: 8px;
+        transition: var(--transition);
+    }
+
+    .search-input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+    }
+
+    .search-button {
+        background: var(--primary-gradient);
+        color: white;
+        border: none;
+        padding: 0.6rem 1rem;
+        border-top-right-radius: 8px;
+        border-bottom-right-radius: 8px;
+        transition: var(--transition);
+    }
+
+    .search-button:hover {
+        box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3);
+    }
+
+    .btn-filter {
+        padding: 0.75rem 1.5rem;
+        border-radius: 50px;
+        font-weight: 600;
+        transition: var(--transition);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-filter.active {
+        background: var(--primary-gradient);
+        color: white;
+        border: none;
+    }
+
+    .btn-filter.inactive {
+        background: var(--danger-gradient);
+        color: white;
+        border: none;
+    }
+
+    .btn-filter:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Tarjetas de llaves */
+    .key-card {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--card-shadow);
+        border: none;
+        overflow: hidden;
+        transition: var(--transition);
+        height: 100%;
+        position: relative;
+    }
+
+    .key-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--card-shadow-hover);
+    }
+
+    .key-card-header {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 1.25rem;
+        border-bottom: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    /* Estilo para el encabezado de llaves inactivas */
+    .key-card.inactive .key-card-header {
+        background: var(--danger-gradient);
+        color: white;
+    }
+
+    /* Añadir un indicador visual adicional para llaves inactivas */
+    .key-card.inactive::before {
+        content: "INACTIVA";
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background-color: rgba(244, 67, 54, 0.9);
+        color: white;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-weight: bold;
+        z-index: 10;
+        transform: rotate(5deg);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+        /* Añadir un indicador visual adicional para llaves inactivas */
+    .key-card.active::before {
+        content: "ACTIVA";
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background-color: #4CAF50;
+        color: white;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-weight: bold;
+        z-index: 10;
+        transform: rotate(5deg);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .key-card-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .key-card-body {
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        height: calc(100% - 70px);
+    }
+
+    .key-status {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.75rem;
+        border-radius: 50px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .key-status.active {
+        background-color: rgba(76, 175, 80, 0.1);
+        color: black;
+    }
+
+    .key-status.inactive {
+        background-color: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .key-info-section {
+        margin-bottom: 1rem;
+    }
+
+    .key-info-title {
+        font-weight: 600;
+        color: var(--primary-color);
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .door-list {
+        list-style: none;
+        padding-left: 0;
+        margin-bottom: 1rem;
+    }
+
+    .door-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #f1f3f4;
+    }
+
+    .door-item:last-child {
+        border-bottom: none;
+    }
+
+    .door-name {
+        font-weight: 500;
+    }
+
+    .key-actions {
+        margin-top: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .btn-key-action {
+        border-radius: 50px;
+        font-weight: 500;
+        padding: 0.6rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        transition: var(--transition);
+        border: none;
+    }
+
+    .btn-key-action:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-key-action.history {
+        background: var(--info-gradient);
+        color: white;
+    }
+
+    .btn-key-action.activate {
+        background: var(--success-gradient);
+        color: white;
+    }
+
+    .btn-key-action.deactivate {
+        background: var(--danger-gradient);
+        color: white;
+    }
+
+    .btn-create-link {
+        background-color: rgba(33, 150, 243, 0.1);
+        color: var(--info-color);
+        border: none;
+        border-radius: 50px;
+        padding: 0.25rem 0.75rem;
+        font-size: 0.8rem;
+        font-weight: 500;
+        transition: var(--transition);
+    }
+
+    .btn-create-link:hover {
+        background-color: var(--info-color);
+        color: white;
+    }
+
+    /* Tabla de links */
+    .links-table-container {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--card-shadow);
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .links-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .links-table th {
+        background: var(--primary-gradient);
+        color: white;
+        font-weight: 600;
+        padding: 1rem;
+        text-align: left;
+        border: none;
+    }
+
+    .links-table th:first-child {
+        border-top-left-radius: 8px;
+    }
+
+    .links-table th:last-child {
+        border-top-right-radius: 8px;
+    }
+
+    .links-table td {
+        padding: 1rem;
+        border-top: 1px solid #f1f3f4;
+        vertical-align: middle;
+    }
+
+    .links-table tr:hover {
+        background-color: rgba(76, 175, 80, 0.05);
+    }
+
+    .links-table tr:last-child td:first-child {
+        border-bottom-left-radius: 8px;
+    }
+
+    .links-table tr:last-child td:last-child {
+        border-bottom-right-radius: 8px;
+    }
+
+    .link-input {
+        background: #f8f9fa;
+        border: 1px solid #e1e5e9;
+        border-radius: 6px;
+        padding: 0.5rem;
+        font-family: monospace;
+        font-size: 0.85rem;
+        width: 100%;
+    }
+
+    .link-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .btn-link-action {
+        border-radius: 50px;
+        font-weight: 500;
+        padding: 0.4rem 0.75rem;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        transition: var(--transition);
+    }
+
+    .btn-link-action:hover {
+        transform: translateY(-2px);
+    }
+
+    .btn-link-action.copy {
+        background-color: rgba(33, 150, 243, 0.1);
+        color: var(--info-color);
+        border: 1px solid rgba(33, 150, 243, 0.2);
+    }
+
+    .btn-link-action.copy:hover {
+        background-color: var(--info-color);
+        color: white;
+        border-color: var(--info-color);
+    }
+
+    .btn-link-action.open {
+        background-color: rgba(76, 175, 80, 0.1);
+        color: var(--success-color);
+        border: 1px solid rgba(76, 175, 80, 0.2);
+    }
+
+    .btn-link-action.open:hover {
+        background-color: var(--success-color);
+        color: white;
+        border-color: var(--success-color);
+    }
+
+    .btn-link-action.delete {
+        background-color: rgba(244, 67, 54, 0.1);
+        color: var(--danger-color);
+        border: 1px solid rgba(244, 67, 54, 0.2);
+    }
+
+    .btn-link-action.delete:hover {
+        background-color: var(--danger-color);
+        color: white;
+        border-color: var(--danger-color);
+    }
+
+    /* Mensaje vacío */
+    .empty-message {
+        text-align: center;
+        padding: 3rem 0;
+        color: #6b7280;
+    }
+
+    .empty-message i {
+        font-size: 3rem;
+        color: #d1d5db;
+        margin-bottom: 1rem;
+        display: block;
+    }
+
+    /* Animaciones */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .key-card {
+        animation: fadeIn 0.5s ease-out;
+    }
+
+    .key-card:nth-child(2) {
+        animation-delay: 0.1s;
+    }
+
+    .key-card:nth-child(3) {
+        animation-delay: 0.2s;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .link-actions {
+            flex-direction: column;
+        }
+        
+        .links-table {
+            display: block;
+            overflow-x: auto;
+        }
+    }
+</style>
+
+<div class="keys-container">
+    <div class="container">
+        <!-- Botones de filtro -->
+        <div class="filter-buttons">
+            {% if request.GET.mostrar_inactivas %}
+                <a href="{% url 'mis_llaves' %}" class="btn-filter active text-decoration-none">
+                    <i class="fas fa-check-circle"></i> Ver llaves activas
+                </a>
+            {% else %}
+                <a href="{% url 'mis_llaves' %}?mostrar_inactivas=true" class="btn-filter inactive text-decoration-none">
+                    <i class="fas fa-times-circle"></i> Ver llaves inactivas
+                </a>
+            {% endif %}
+        </div>
+
+        <h2 class="page-title">
+            <i class="fas fa-key"></i> Mis Llaves
+        </h2>
+
+                <!-- Filtros y búsqueda -->
+        <div class="filters-container">
+            <form method="get" class="search-form">
+                <div class="search-group">
+                        <div class="search-input-group">
+                        <input type="text" name="search" id="search" class="search-input" placeholder="Busca tu llave..." value="{{ search }}">
+                        <button type="submit" class="search-button">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+
+        <div class="row">
+            {% for mi_llave in llaves %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="key-card {% if not mi_llave.activo %}inactive{% else %}active{% endif %}">
+                        <div class="key-card-header">
+                            <h5 class="key-card-title">
+                                <i class="fas fa-key"></i> {{ mi_llave.llave }}
+                            </h5>
+
+                        </div>
+                        
+                        <div class="key-card-body">
+                            <div class="key-info-section">
+                                <h6 class="key-info-title">
+                                    <i class="fas fa-door-open"></i> Puertas que abre:
+                                </h6>
+                                
+                                {% for llave_obj, puertas in llaves_y_puertas %}
+                                    {% if llave_obj.pk == mi_llave.pk %}
+                                        <ul class="door-list">
+                                            {% for puerta in puertas %}
+                                                <li class="door-item">
+                                                    <span class="door-name">{{ puerta.nombre_puerta }}</span>
+                                                    {% if puerta.permitir_link %}
+                                                        <a href="{% url 'link_apertura' puerta.id %}" class="btn-create-link">
+                                                            <i class="fas fa-link"></i> Crear Link
+                                                        </a>
+                                                    {% endif %}
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            
+                            <div class="key-info-section">
+                                <p><strong>Fecha de Creación:</strong> {{ mi_llave.fecha_creacion|date:"d/m/Y" }}</p>
+                            </div>
+
+                            <div class="key-actions">
+                                <a href="{% url 'llave_historico_master' mi_llave.pk %}" class="btn-key-action history text-decoration-none">
+                                    <i class="fas fa-history"></i> Ver Histórico
+                                </a>
+                                
+                                {% if request.GET.mostrar_inactivas %}
+                                    <a href="{% url 'activar_llave' mi_llave.pk %}" class="btn-key-action activate text-decoration-none">
+                                        <i class="fas fa-check"></i> Activar Llave
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'desactivar_llave' mi_llave.pk %}" class="btn-key-action deactivate text-decoration-none">
+                                        <i class="fas fa-ban"></i> Desactivar Llave
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="col-12">
+                    <div class="empty-message">
+                        <i class="fas fa-key"></i>
+                        <p>No tienes llaves registradas.</p>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        {% include "paginacion/paginacion.html" %}
+
+
+        <h3 class="section-title">
+            <i class="fas fa-link"></i> Links de Apertura Activos
+        </h3>
+        
+        <div class="links-table-container">
+            <table class="links-table">
+                <thead>
+                    <tr>
+                        <th>Puerta</th>
+                        <th>Fecha</th>
+                        <th>Desde</th>
+                        <th>Hasta</th>
+                        <th>Enlace</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for link in links_apertura %}
+                        <tr>
+                            <td>{{ link.puerta.puerta }}</td>
+                            <td>{{ link.dia|date:"d/m/Y" }}</td>
+                            <td>{{ link.hora_inicio|time:"H:i" }}</td>
+                            <td>{{ link.hora_fin|time:"H:i" }}</td>
+                            <td>
+                                <input type="text"
+                                    id="link-{{ forloop.counter }}"
+                                    class="link-input"
+                                    readonly
+                                    value="{{ link.enlace_completo }}">
+                            </td>
+                            <td>
+                                <div class="link-actions">
+                                    <button class="btn-link-action copy"
+                                            onclick="copiarLink('link-{{ forloop.counter }}')">
+                                        <i class="fas fa-copy"></i> Copiar
+                                    </button>
+                                    <button type="button"
+                                            class="btn-link-action open"
+                                            onclick="window.open(document.getElementById('link-{{ forloop.counter }}').value, '_blank')">
+                                        <i class="fas fa-external-link-alt"></i> Abrir
+                                    </button>
+                                    <form method="post"
+                                        action="{% url 'eliminar_link_apertura' link.id %}"
+                                        style="display:inline;">
+                                        {% csrf_token %}
+                                        <button type="submit"
+                                                class="btn-link-action delete">
+                                            <i class="fas fa-trash"></i> Eliminar
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6">
+                                <div class="empty-message">
+                                    <i class="fas fa-link"></i>
+                                    <p>No hay links activos de apertura.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<script>
+function copiarLink(idCampo) {
+    const input = document.getElementById(idCampo);
+    input.select();
+    input.setSelectionRange(0, 99999);
+    document.execCommand("copy");
+    
+    // Feedback visual
+    const originalValue = input.value;
+    input.value = "¡Copiado!";
+    
+    // Restaurar después de un tiempo
+    setTimeout(() => {
+        input.value = originalValue;
+    }, 1000);
+    
+    // Feedback en el botón
+    const button = event.target.closest('.btn-link-action');
+    const originalHTML = button.innerHTML;
+    button.innerHTML = '<i class="fas fa-check"></i> ¡Copiado!';
+    button.style.backgroundColor = '#4CAF50';
+    button.style.color = 'white';
+    button.style.borderColor = '#4CAF50';
+    
+    setTimeout(() => {
+        button.innerHTML = originalHTML;
+        button.style.backgroundColor = '';
+        button.style.color = '';
+        button.style.borderColor = '';
+    }, 1000);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,535 @@
+{% load static %}
+{% load i18n %}
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/loginstyle.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="icon" type="image/x-icon" href="{% static 'assets/favicon.ico' %}" />
+
+    <title>{% trans "Accede a tu cuenta" %} | Control Acceso</title>
+
+    <style> 
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap');
+
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Montserrat', sans-serif;
+}
+.welcome-message {
+    display: none;
+}
+
+body {
+    background: linear-gradient(135deg, #f1f8e9 0%, #e8f5e8 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    height: 100vh;
+}
+
+.container_login{
+    background-color: #fff;
+    border-radius: 30px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.35);
+    position: relative;
+    overflow: hidden;
+    width: 768px;
+    max-width: 100%;
+    min-height: 520px;
+}
+
+.container_login p{
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.3px;
+    margin: 20px 0;
+}
+
+.container_login span{
+    font-size: 12px;
+}
+
+.container_login a{
+    color: #333;
+    font-size: 13px;
+    text-decoration: none;
+    margin: 15px 0 10px;
+}
+
+.container_login button{
+    background-color: #388e3c;
+    color: #fff;
+    font-size: 12px;
+    padding: 10px 45px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-top: 10px;
+    cursor: pointer;
+}
+
+.container_login button.hidden{
+    background-color: transparent;
+    border-color: #fff;
+}
+
+.container_login form{
+    background-color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 0 40px;
+    height: 100%;
+}
+
+.container_login input{
+    background-color: #eee;
+    border: none;
+    margin: 8px 0;
+    padding: 10px 15px;
+    font-size: 13px;
+    border-radius: 8px;
+    width: 100%;
+    outline: none;
+}
+
+.form-container{
+    position: absolute;
+    top: 0;
+    height: 100%;
+    transition: all 0.6s ease-in-out;
+}
+
+.sign-in{
+    left: 0;
+    width: 50%;
+    z-index: 2;
+}
+
+.container_login.active .sign-in{
+    transform: translateX(100%);
+}
+
+.sign-up{
+    left: 0;
+    width: 50%;
+    opacity: 0;
+    z-index: 1;
+}
+
+.container_login.active .sign-up{
+    transform: translateX(100%);
+    opacity: 1;
+    z-index: 5;
+    animation: move 0.6s;
+}
+
+@keyframes move{
+    0%, 49.99%{
+        opacity: 0;
+        z-index: 1;
+    }
+    50%, 100%{
+        opacity: 1;
+        z-index: 5;
+    }
+}
+
+.social-icons{
+    margin: 20px 0;
+}
+
+.social-icons a{
+    border: 1px solid #ccc;
+    border-radius: 20%;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 3px;
+    width: 40px;
+    height: 40px;
+}
+
+.toggle-container{
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 50%;
+    height: 100%;
+    overflow: hidden;
+    transition: all 0.6s ease-in-out;
+    border-radius: 150px 0 0 100px;
+    z-index: 1000;
+}
+
+.container.active .toggle-container{
+    transform: translateX(-100%);
+    border-radius: 0 150px 100px 0;
+}
+
+.toggle{
+    background-color: #388e3c; 
+    height: 100%;
+    background: linear-gradient(to right, #388e3c, #388e3c); 
+    color: #fff;
+    position: relative;
+    left: -100%;
+    height: 100%;
+    width: 200%;
+    transform: translateX(0);
+    transition: all 0.6s ease-in-out;
+}
+
+.container.active .toggle{
+    transform: translateX(50%);
+}
+
+.toggle-panel{
+    position: absolute;
+    width: 50%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 0 30px;
+    text-align: center;
+    top: 0;
+    transform: translateX(0);
+    transition: all 0.6s ease-in-out;
+}
+
+.toggle-left{
+    transform: translateX(-200%);
+}
+
+.container.active .toggle-left{
+    transform: translateX(0);
+}
+
+.toggle-right{
+    right: 0;
+    transform: translateX(0);
+}
+
+.container.active .toggle-right{
+    transform: translateX(200%);
+}
+
+.password-rules {
+    color: grey;
+    font-size: 0.875em; /* tamaño de letra más pequeño */
+    display: block; /* asegura que se muestren como bloques separados */
+    margin-top: 5px; /* espacio superior opcional */
+}
+
+.password-container {
+    position: relative;
+    width: 100%;
+    max-width: 400px; /* puedes ajustar este valor según tus necesidades */
+}
+#password-input {
+    width: 100%;
+    padding-right: 30px; /* añade espacio para el ícono */
+    box-sizing: border-box;
+}
+#toggle-password {
+    position: absolute;
+    right: 10px; /* ajusta este valor según tus necesidades */
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.welcome-logo {
+    width: 300px; /* Ajusta el tamaño del logo */
+    height: auto; /* Mantén la proporción */
+    margin-bottom: 15px; /* Añade espacio entre el logo y el texto */
+}
+
+
+
+/* Media queries */
+
+/* Navbar Responsive */
+@media screen and (max-width: 992px) {
+
+    h1{
+        text-align: center;
+    }
+    .logo{
+        display: none;
+    }
+    .password-rules{
+        display: none;
+    }
+    .container_login{
+        background-color: #fff;
+        border-radius: 30px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.35);
+        position: relative;
+        overflow: hidden;
+        width: 600px;
+        max-width: auto;
+        min-height: 550px;
+    }
+
+    .container_login form{
+        background-color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        padding: 0 40px;
+        height: 100%;
+    }
+}
+
+/* Media queries */
+@media screen and (max-width: 768px) {
+    .logo{
+        display: none;
+    }
+    .password-rules{
+        display: none;
+    }
+    .container_login{
+        background-color: #fff;
+        border-radius: 30px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.35);
+        position: relative;
+        overflow: hidden;
+        width: 600px;
+        max-width: auto;
+        min-height: 550px;
+    }
+
+    .container_login form{
+        background-color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        padding: 0 40px;
+        height: 100%;
+    }
+}
+
+/* Ajustes para pantallas móviles */
+@media screen and (max-width: 576px) {
+
+/* Ocultar el contenedor de toggle-container en móviles y hacer que el login ocupe toda la pantalla */
+.toggle-container {
+    display: none; /* Esconde el panel de bienvenida */
+}
+
+.welcome-message {
+        display: block;
+        text-align: center;
+        padding-top: 100px;
+        color: #388e3c; /* Color de texto */
+    }
+
+    /* Ajustar el estilo del h1 y p dentro del mensaje de bienvenida */
+    .welcome-message h1 {
+        margin: 0;
+        font-size: 24px;
+        color: #388e3c;
+    }
+
+    .welcome-message p {
+        font-size: 18px;
+        color: #388e3c;
+        margin-top: 5px;
+    }
+
+   /* Ajustar el contenedor de login para ocupar todo el ancho del móvil */
+   .container_login {
+        width: 100%;
+        max-width: 100%;
+        min-height: calc(100vh - 100px);
+        padding: 20px;
+        margin-top: 10px; /* Reducir espacio entre el mensaje de bienvenida y el formulario */
+    }
+
+    .container_login form{
+        background-color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        padding: 0 40px;
+        height: 50%;
+    }
+
+    /* Reducimos el margen superior del formulario */
+    .form-container.sign-in {
+        margin-top: 0; /* Eliminamos cualquier margen superior */
+        width: 100%;
+        left: 0;
+    }
+
+    /* Ajustamos el tamaño de los campos y botones para móviles */
+    .container_login input {
+        font-size: 16px;
+        padding: 12px 15px;
+    }
+
+    .container_login button {
+        width: 100%;
+        padding: 12px 0;
+    }
+
+    .password-container {
+        width: 100%;
+    }
+
+/* Mostrar la sección de bienvenida como un bloque superior */
+.toggle-panel.toggle-right {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 10px 20px;
+    background-color: #388e3c;
+    color: white;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.toggle-panel h1 {
+    margin-bottom: 5px;
+}
+
+.toggle-panel p {
+    font-size: 18px;
+}
+}
+
+
+        /* Estilo para el selector de idiomas */
+        .language-selector {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            gap: 10px;
+            z-index: 1000;
+        }
+
+        .language-selector ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+        }
+
+        .language-selector li {
+            margin: 0;
+            padding: 0;
+        }
+
+        .language-selector img {
+            cursor: pointer;
+            border: 1px solid transparent;
+            border-radius: 50%;
+            transition: transform 0.3s, border-color 0.3s;
+            width: 30px;
+            height: 30px;
+        }
+
+        .language-selector img:hover {
+            transform: scale(1.1);
+            border-color: #388e3c;
+        }
+</style>
+</head>
+
+{% block content %}
+
+<div class="container_login" id="container_login">
+
+    <div class="form-container sign-in">
+
+        
+        <!-- Este bloque estará oculto en pantallas grandes y se mostrará solo en móviles -->
+        <div class="welcome-message">
+            <h1>
+                {% blocktrans %}Bienvenido!{% endblocktrans %}
+            </h1>
+            
+            <p style="font-size: 20px;">{% trans "Plataforma Control Acceso." %}</p>
+        </div>
+    
+        <form method="post" action="{% url 'login' %}">
+            {% csrf_token %}
+            <h1>{% trans "Iniciar sesión" %}</h1>
+            <br><br>
+            <input type="text" name="username" placeholder="{% trans 'Introduce tu correo' %}" value="{{ form.username.value|default:'' }}">
+            {{ form.username.errors }}
+    
+            <div class="password-container">
+                <input type="password" id="password-input" name="password" placeholder="{% trans 'Introduce tu contraseña' %}">
+                {{ form.password.errors }}
+                <i class="fa fa-eye" id="toggle-password"></i>
+            </div>    
+                    <!-- Mensajes de alerta -->
+        {% if messages %}
+        <div id="message-container">
+            {% for message in messages %}
+            <div class="alert alert-warning" role="alert" style="color: red;  font-size: 12px;">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}            
+    
+            <button type="submit">{% trans "Iniciar sesión" %}</button>
+            <a href="{% url 'password_reset' %}">{% trans "He olvidado mi contraseña" %}</a>
+
+            
+        </form>
+        
+    </div>
+    
+
+    
+    <div class="toggle-container">
+        <div class="toggle">
+            <div class="toggle-panel toggle-right">
+                <img src="{% static 'assets/logo_audiotel.svg' %}" alt="Logo Control" class="welcome-logo">
+                <h1>{% blocktrans %}Bienvenido!{% endblocktrans %}</h1>
+                <p style="font-size: 20px;">{% trans "Plataforma Control Acceso." %}</p>
+            </div>
+        </div>
+    </div>
+
+    
+    
+</div>
+
+
+
+{% endblock %}
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const passwordInput = document.getElementById('password-input');
+        const togglePassword = document.getElementById('toggle-password');
+    
+        togglePassword.addEventListener('click', function() {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            this.classList.toggle('fa-eye-slash');
+        });
+
+    });
+</script>

@@ -1,0 +1,299 @@
+{% extends "sidebar.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Buscar Llave</h2>
+    <form method="post">
+        {% csrf_token %}
+        <div class="row">
+            <!-- Campo para el código de llave -->
+            <div class="col-md-4">
+                <label for="id_codigo">Código</label>
+                <input type="text" id="id_codigo" name="codigo" value="{{ codigo }}" class="form-control">
+            </div>
+
+        </div>
+        <br>
+        <button type="submit" class="btn btn-primary">Buscar</button>
+    </form>
+
+    <br>
+    {% if llaves_info %}
+    <h3>Resultados de Búsqueda</h3>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead>
+                <tr>
+                    <th>LLAVE</th>
+                    <th>DESCRIPCIÓN</th>
+                    <th>CÓDIGO</th>
+                    <th>ACTIVO</th>
+                    <th>PROPIETARIO</th>
+                    <th>TIPO DE USUARIO</th>
+                    <th>COMUNIDAD</th>
+                    <th>FECHA DE CREACIÓN</th>
+                    <th>FECHA DE BAJA</th>
+                    <th>PENDIENTE</th>
+                    <th>ACCIONES</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in llaves_info %}
+                <tr>
+                    <td>{{ item.llave.llave }}</td>
+                    <td>{{ item.llave.descripcion }}</td>
+                    <td>{{ item.llave.codigo }}</td>
+                    <td>
+                        {% if item.llave.activo %}
+                            <span style="color: green;">✔️</span>
+                        {% else %}
+                            <span style="color: red;">❌</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ item.llave.usuario.get_full_name }}</td>
+                    <td>{{ item.tipo_usuario }}</td>
+                    <td>
+                        {% with item.llave.usuario.comunidadusuariover_set.all as comunidades %}
+                            {% for comunidad_usuario in comunidades %}
+                                {{ comunidad_usuario.comunidad }}
+                                {% if not forloop.last %}, {% endif %}
+                            {% endfor %}
+                        {% endwith %}
+                    </td>
+                    <td>{{ item.llave.fecha_creacion }}</td>
+                    <td>{{ item.llave.fecha_baja|default:"-" }}</td>
+                    <td>
+                        {% if item.llave.pendientes > 0 %}
+                            <span class="text-info">Pendiente</span>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+
+                    {% for item in llaves_info %}
+                    <td>
+                        {% if can_create_delete_update %}
+                        <a href="{% url 'llaves_update' item.llave.pk %}"
+                            class="btn btn-warning btn-sm mr-2"
+                            title="Editar Llave">
+                            <i class="fa fa-edit"></i>
+                        </a>
+                        <form method="post"
+                                action="{% url 'llaves_delete' item.llave.pk %}"
+                                style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger btn-sm">
+                            <i class="fa fa-trash"></i>
+                            </button>
+                        </form>
+                        <a href="{% url 'llave_historico_list' item.llave.pk %}"
+                            class="btn btn-info btn-sm">
+                            <i class="fa fa-history"></i> Ver Histórico
+                        </a>
+                        {% endif %}
+                        {% if can_edit_only %}
+                        <a href="{% url 'llaves_update' item.llave.pk %}"
+                            class="btn btn-warning btn-sm mr-2"
+                            title="Editar Llave">
+                            <i class="fa fa-edit"></i>
+                        </a>
+                        {% endif %}
+                    </td>
+</tr>
+{% empty %}
+<tr>
+  <td colspan="11">No se encontraron llaves con ese código.</td>
+</tr>
+{% endfor %}
+
+                </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="11">No se encontraron llaves con ese código.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+
+
+        <!-- Botones para mostrar los permisos -->
+        <div class="d-flex justify-content-start mb-3">
+            <button style="margin-right: 20px;" class="btn btn-primary mr-2" onclick="mostrarBloque('bloquePuertasAsociadas')">
+                <i class="fa fa-door-open"></i> Puertas asociadas a Esta Llave
+            </button>
+            <button style="margin-right: 20px;" class="btn btn-success mr-2" onclick="mostrarBloque('bloquePermisosLlaves')">
+                <i class="fa fa-lock"></i> Instalaciones asociadas a esta llave
+            </button>
+            <button style="margin-right: 20px;" class="btn btn-info mr-2" onclick="mostrarBloque('bloquePermisosTiposUsuarios')">
+                <i class="fa fa-users"></i> Puertas asociadas por tipo de usuario
+            </button>
+            <button style="margin-right: 20px;" class="btn btn-warning mr-2" onclick="mostrarBloque('bloquePermisosInstalacionesTiposUsuarios')">
+                <i class="fa fa-building"></i> Instalaciones asociadas por el tipo de usuario
+            </button>
+        </div>
+
+         <!-- Bloque Puertas Asociadas a Esta Llave -->
+    <div id="bloquePuertasAsociadas" style="display:none;">
+        <h2>Puertas Asociadas a esta llave </h2>
+        <table class="table table-bordered table-hover">
+            <thead>
+                <tr>
+                    <th>PUERTA</th>
+                    <th>HORARIO</th>
+                    <th>ACCIONES</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for permiso in permisos_puertas %}
+                <tr>
+                    <td>{{ permiso.puerta }}</td>
+                    <td>{{ permiso.horario }}</td>
+
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3">No hay permisos asociados a esta llave.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Bloque Permisos de Llaves -->
+    <div id="bloquePermisosLlaves" style="display:none;">
+        <h2>Instalaciones asociadas a esta llave </h2>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Instalación</th>
+                    <th>Horario</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for permiso in permisos_llaves %}
+                <tr>
+                    <td>{{ permiso.instalaciones.nombre }}</td>
+                    <td>{{ permiso.horario.nombre }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4">No hay permisos de llaves para esta llave.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+     <!-- Bloque Permisos de Tipos de Usuario -->
+     <div id="bloquePermisosTiposUsuarios" style="display:none;">
+        <h2>Puertas asociadas por Tipo de Usuario</h2>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Puerta</th>
+                    <th>Horario</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for permiso in permisos_tiposusuarios %}
+                <tr>
+                    <td>{{ permiso.puerta }}</td>
+                    <td>{{ permiso.horario }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="2">No hay permisos de tipo de usuario para esta llave.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+        <!-- Bloque Permisos de Instalaciones por Tipo de Usuario -->
+        <div id="bloquePermisosInstalacionesTiposUsuarios" style="display:none;">
+            <h2>Instalaciones asociadas por Tipo de Usuario</h2>
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Instalación</th>
+                        <th>Horario</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for permiso in permisos_instalaciones_tipo_usuarios %}
+                    <tr>
+                        <td>{{ permiso.instalaciones }}</td>
+                        <td>{{ permiso.horario }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2">No hay permisos de instalaciones para este tipo de usuario.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+</div>
+{% endif %}
+
+
+
+<script>
+    function mostrarBloque(bloqueId) {
+        const bloques = ['bloquePuertasAsociadas', 'bloquePermisosLlaves', 'bloquePermisosTiposUsuarios', 'bloquePermisosInstalacionesTiposUsuarios'];
+        bloques.forEach(function(bloque) {
+            document.getElementById(bloque).style.display = 'none';
+        });
+        document.getElementById(bloqueId).style.display = 'block';
+    }
+</script>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const codigoInput = document.getElementById('id_codigo');
+        const hexCodigoInput = document.getElementById('hex_codigo');
+        const hexInvertidoInput = document.getElementById('hex_invertido');
+    
+        function actualizarHex() {
+            let codigo = codigoInput.value;
+    
+            if (codigo) {
+                // Convertir el código a hexadecimal
+                let hex = parseInt(codigo).toString(16).toUpperCase();
+    
+                // Si el número hexadecimal tiene una longitud impar, añadir un 0 al principio
+                if (hex.length % 2 !== 0) {
+                    hex = '0' + hex;
+                }
+    
+                // Mostrar el código hexadecimal
+                hexCodigoInput.value = hex;
+    
+                // Invertir el código hexadecimal por parejas de caracteres
+                let hexInvertido = '';
+                for (let i = 0; i < hex.length; i += 2) {
+                    hexInvertido = hex.substr(i, 2) + hexInvertido;
+                }
+                hexInvertidoInput.value = hexInvertido;
+            } else {
+                // Limpiar los campos si no hay código
+                hexCodigoInput.value = '';
+                hexInvertidoInput.value = '';
+            }
+        }
+    
+        // Actualizar el hexadecimal cuando se escriba o se cargue la página con un valor predefinido
+        codigoInput.addEventListener('input', actualizarHex);
+    
+        // Para cuando se cargue la vista de editar y ya haya un código predefinido
+        actualizarHex();
+    });
+    </script>
+
+{% endblock %}
+
+

@@ -1,0 +1,336 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    /* Estilos generales */
+    .container-fluid {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #f1f8e9 0%, #e8f5e8 100%);
+    }
+
+    /* Estilos para el formulario de establecer contraseña */
+    .password-reset-container {
+        max-width: 600px;
+        margin: 2rem auto;
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+    }
+    
+    .password-reset-header {
+        background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        color: white;
+        padding: 2rem;
+        text-align: center;
+        position: relative;
+    }
+    
+    .password-reset-header h2 {
+        margin: 0;
+        font-size: 1.8rem;
+        font-weight: 700;
+    }
+    
+    .password-reset-header .icon-circle {
+        width: 80px;
+        height: 80px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+    }
+    
+    .password-reset-header i {
+        font-size: 2.5rem;
+    }
+    
+    .password-reset-body {
+        padding: 2rem;
+    }
+    
+    .form-group {
+        margin-bottom: 1.5rem;
+        position: relative;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: #333;
+        font-size: 0.9rem;
+    }
+    
+    .form-control-custom {
+        width: 100%;
+        padding: 12px 16px;
+        padding-left: 40px;
+        border: 2px solid #e1e5e9;
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: #f8f9fa;
+    }
+    
+    .form-control-custom:focus {
+        outline: none;
+        border-color: #4CAF50;
+        background: white;
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+    }
+    
+    .form-group i {
+        position: absolute;
+        left: 15px;
+        top: 42px;
+        color: #6b7280;
+    }
+    
+    .password-requirements {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        border-left: 4px solid #4CAF50;
+    }
+    
+    .requirement-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 0.5rem;
+        color: #4b5563;
+    }
+    
+    .requirement-item i {
+        margin-right: 8px;
+        color: #4CAF50;
+        font-size: 0.9rem;
+    }
+    
+    .btn-submit {
+        background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        border: none;
+        color: white;
+        padding: 14px 30px;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        width: 100%;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+    }
+    
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(76, 175, 80, 0.4);
+    }
+    
+    .helptext {
+        display: none;
+    }
+    
+    .errorlist {
+        color: #dc3545;
+        padding-left: 0;
+        list-style: none;
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+    }
+    
+    .errorlist li {
+        padding: 0.5rem 0;
+        display: flex;
+        align-items: center;
+    }
+    
+    .errorlist li:before {
+        content: "⚠️";
+        margin-right: 8px;
+    }
+    
+    .alert {
+        padding: 1rem;
+        border-radius: 10px;
+        margin-bottom: 1.5rem;
+        border: none;
+    }
+    
+    .alert-danger {
+        background: #fef2f2;
+        color: #dc2626;
+        border-left: 4px solid #dc2626;
+    }
+    
+    .btn-toggle-password {
+        position: absolute;
+        right: 15px;
+        top: 42px;
+        background: transparent;
+        border: none;
+        color: #6b7280;
+        cursor: pointer;
+        padding: 0;
+        font-size: 1rem;
+        transition: color 0.3s ease;
+    }
+    
+    .btn-toggle-password:hover {
+        color: #4CAF50;
+    }
+    
+    /* Animación */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .password-reset-container {
+        animation: fadeIn 0.5s ease-out;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .password-reset-container {
+            margin: 1rem;
+            max-width: none;
+        }
+        
+        .password-reset-header {
+            padding: 1.5rem;
+        }
+        
+        .password-reset-body {
+            padding: 1.5rem;
+        }
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="password-reset-container">
+        <div class="password-reset-header">
+            <div class="icon-circle">
+                <i class="fas fa-key"></i>
+            </div>
+            <h2>Establecer Nueva Contraseña</h2>
+            <p class="mb-0">Crea una contraseña segura para tu cuenta</p>
+        </div>
+        
+        <div class="password-reset-body">
+            <form method="post" novalidate>
+                {% csrf_token %}
+                
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {% for error in form.non_field_errors %}
+                    <p class="mb-0">{{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {% if field.name == 'new_password1' %}
+                        <i class="fas fa-key"></i>
+
+                    {% endif %}
+                    
+                    {{ field.errors }}
+                    
+                    {% if field.field.widget.input_type == 'password' %}
+                        <input type="password" 
+                               name="{{ field.name }}" 
+                               id="{{ field.id_for_label }}"
+                               class="form-control-custom" 
+                               placeholder="{% if field.name == 'new_password1' %}Ingresa tu nueva contraseña{% elif field.name == 'new_password2' %}Confirma tu nueva contraseña{% endif %}"
+                               {% if field.field.required %}required{% endif %}>
+                    {% else %}
+                        {{ "form-control-custom" }}
+                    {% endif %}
+                </div>
+                {% endfor %}
+                
+                <div class="password-requirements">
+                    <h5 class="mb-3"><i class="fas fa-shield-alt mr-2"></i>Requisitos de contraseña:</h5>
+                    <div class="requirement-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Tu contraseña no puede ser similar a tu información personal</span>
+                    </div>
+                    <div class="requirement-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Tu contraseña debe contener al menos 8 caracteres</span>
+                    </div>
+                    <div class="requirement-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Tu contraseña no puede ser una clave utilizada comúnmente</span>
+                    </div>
+                    <div class="requirement-item">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Tu contraseña no puede ser completamente numérica</span>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn-submit">
+                    <i class="fas fa-save mr-2"></i> Establecer Contraseña
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Función para crear botón de mostrar/ocultar contraseña
+        function createToggleButton(input) {
+            if (!input || input.type !== 'password') return;
+            
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn-toggle-password';
+            button.innerHTML = '<i class="fas fa-eye"></i>';
+            button.setAttribute('aria-label', 'Mostrar contraseña');
+            
+            button.addEventListener('click', function() {
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    button.innerHTML = '<i class="fas fa-eye-slash"></i>';
+                    button.setAttribute('aria-label', 'Ocultar contraseña');
+                } else {
+                    input.type = 'password';
+                    button.innerHTML = '<i class="fas fa-eye"></i>';
+                    button.setAttribute('aria-label', 'Mostrar contraseña');
+                }
+            });
+            
+            input.parentNode.appendChild(button);
+        }
+        
+        // Crear botones para todos los campos de contraseña
+        const passwordInputs = document.querySelectorAll('input[type="password"]');
+        passwordInputs.forEach(createToggleButton);
+        
+        // Validación en tiempo real
+        const newPassword1 = document.querySelector('input[name="new_password1"]');
+        const newPassword2 = document.querySelector('input[name="new_password2"]');
+        
+        if (newPassword2) {
+            newPassword2.addEventListener('input', function() {
+                if (newPassword1.value && newPassword2.value) {
+                    if (newPassword1.value === newPassword2.value) {
+                        newPassword2.style.borderColor = '#4CAF50';
+                    } else {
+                        newPassword2.style.borderColor = '#dc3545';
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

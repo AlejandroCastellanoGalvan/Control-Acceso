@@ -1,0 +1,26 @@
+{% extends "sidebar.html" %}
+{% load static %}
+
+{% block title %}Detalle de Histórico{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="mb-4">Detalle del Histórico</h1>
+
+    <table class="table table-bordered">
+        <tr><th>Comunidad</th><td>{{ historico.comunidad }}</td></tr>
+        <tr><th>Dispositivo</th><td>{{ historico.dispositivo }}</td></tr>
+        <tr><th>Código</th><td>{{ historico.codigo }}</td></tr>
+        <tr><th>PIN</th><td>{{ historico.pin }}</td></tr>
+        <tr><th>Número de Puerta</th><td>{{ historico.num_puerta }}</td></tr>
+        <tr><th>Usuario</th><td>{{ historico.usuario }}</td></tr>
+        <tr><th>Llave</th><td>{{ historico.llave }}</td></tr>
+        <tr><th>Puerta</th><td>{{ historico.puerta }}</td></tr>
+        <tr><th>Tipo</th><td>{{ historico.tipo }}</td></tr>
+        <tr><th>Fecha Evento</th><td>{{ historico.fecha_hora_evento }}</td></tr>
+        <tr><th>Fecha Registro</th><td>{{ historico.fecha_hora_registro }}</td></tr>
+    </table>
+
+    <a href="{% url 'historico_list' %}" class="btn btn-secondary">Volver a la lista</a>
+</div>
+{% endblock %}

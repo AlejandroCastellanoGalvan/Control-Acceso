@@ -1,0 +1,93 @@
+{% extends "base_admin.html" %}
+{% block sidebar %}
+
+<aside class="aside" id="aside">
+    <div class="head">
+        <div class="profile"></div>
+        <i class='bx bx-menu' id="menusidebar"></i>
+    </div>
+
+    <div class="options">
+        <!-- Usuarios -->
+        <div class="option {% if 'users' in request.path or 'tipo_usuario' in request.path or 'permisos_tipousuario' in request.path or 'buscar-llave' in request.path %}active{% endif %}" data-id="usuarios">
+            <i class="fas fa-users"></i>
+            <span class="option">Usuarios</span>
+            <div class="submenu" id="submenu-usuarios">
+                <a href="{% url 'tipo_usuario_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'tipo_usuario' in request.path %}active-link{% endif %}">Tipos de Usuarios</a>
+                <a href="{% url 'user_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'users' in request.path %}active-link{% endif %}">Gestión de Usuarios</a>
+                <!-- <a href="{% url 'buscar_llave' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'buscar-llave' in request.path %}active-link{% endif %}">Buscar Llave</a> -->
+            </div>
+        </div>
+
+        <!-- Comunidades -->
+        <div class="option {% if 'zonas' in request.path or 'comunidades' in request.path or 'bloques' in request.path or 'viviendas' in request.path or 'puertas' in request.path or 'instalaciones' in request.path %}active{% endif %}" data-id="comunidades">
+            <i class="fas fa-building"></i>
+            <span class="option">Comunidades</span>
+            <div class="submenu" id="submenu-comunidades">
+                <!-- <a href="{% url 'zona_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'zonas' in request.path %}active-link{% endif %}">Zonas Geográficas</a> -->
+                <a href="{% url 'comunidad_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'comunidades' in request.path %}active-link{% endif %}">Comunidades</a>
+                <a href="{% url 'instalaciones_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'instalaciones' in request.path %}active-link{% endif %}">Instalaciones</a>
+                <a href="{% url 'puertas_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'puertas' in request.path %}active-link{% endif %}">Puertas</a>
+            </div>
+        </div>
+
+        <!-- Dispositivos -->
+        <div class="option {% if 'llaves' in request.path or 'horarios' in request.path or 'vacaciones' in request.path or 'dispositivos' in request.path %}active{% endif %}" data-id="dispositivos">
+            <i class="fas fa-key"></i>
+            <span class="option">Dispositivos</span>
+            <div class="submenu" id="submenu-dispositivos">
+                <a href="{% url 'llaves_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if request.resolver_match.url_name == 'llaves_list' or request.resolver_match.url_name == 'llaves_create' or request.resolver_match.url_name == 'llaves_update' or request.resolver_match.url_name == 'llaves_delete' %}active-link{% endif %}">
+                    Llaves
+                </a>
+                <a href="{% url 'permisos_llaves_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if request.resolver_match.url_name == 'permisos_llaves_list' or request.resolver_match.url_name == 'permisos_llaves_create' or request.resolver_match.url_name == 'permisos_llaves_update' or request.resolver_match.url_name == 'permisos_llaves_delete' %}active-link{% endif %}">
+                    Permisos Instalación Llave
+                </a>
+                <a href="{% url 'horarios_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'horarios' in request.path %}active-link{% endif %}">Horarios</a>
+                <a href="{% url 'vacaciones_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'vacaciones' in request.path %}active-link{% endif %}">Vacaciones</a>
+                {% if user.is_authenticated %}
+                    {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' %}
+                        <a href="{% url 'dispositivo_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'dispositivos' in request.path %}active-link{% endif %}">Dispositivos</a>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>   
+
+        <!-- Bonos -->
+        <div class="option {% if 'bonos' in request.path or 'bonos-fecha' in request.path %}active{% endif %}" data-id="bonos">
+            <i class="fas fa-ticket-alt"></i>
+            <span class="option">Bonos</span>
+            <div class="submenu" id="submenu-bonos">
+                <a href="{% url 'bono_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'bonos' in request.path and not 'bonos-fecha' in request.path %}active-link{% endif %}">Bonos Cantidad</a>
+                <a href="{% url 'bono_fecha_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'bonos-fecha' in request.path %}active-link{% endif %}">Bonos Fecha</a>
+            </div>
+        </div>
+
+        <!-- Reservas -->
+        <div class="option {% if 'reservas' in request.path %}active{% endif %}" data-id="calendario">
+            <i class="fas fa-calendar-alt"></i>
+            <span class="option">Reservas</span>
+            <div class="submenu" id="submenu-calendario">
+                <a href="{% url 'lista_instalaciones_reservas_backend' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if request.resolver_match.url_name == 'reservas' %}active-link{% endif %}">
+                    Reservas de instalaciones 
+                </a>
+            </div>
+        </div>
+
+        <!-- Sistema -->
+        <div class="option {% if 'peticiones' in request.path or 'aviso' in request.path or 'historico' in request.path %}active{% endif %}" data-id="sistema">
+            <i class="fas fa-cogs"></i>
+            <span class="option">Sistema</span>
+            <div class="submenu" id="submenu-sistema">
+                <a href="{% url 'aviso_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'aviso' in request.path %}active-link{% endif %}">Avisos</a>
+                {% if user.is_authenticated %}
+                    {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' %}
+                        <a href="{% url 'historico_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'historico' in request.path %}active-link{% endif %}">Ver Histórico General</a>
+                        <a href="{% url 'peticiones_list' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="{% if 'peticiones' in request.path %}active-link{% endif %}">Peticiones</a>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</aside>
+
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "sidebar.html" %}
+{% block content %}
+<section class="py-5">
+<div class="container-fluid">
+    <div class="d-flex">
+        <a href="{% url 'bono_fecha_create' %}{% if request.GET.comunidad %}?comunidad={{ request.GET.comunidad }}{% endif %}" class="btn btn-primary my-3">
+            <i class="fa fa-plus"></i> Crear Bono Fecha
+        </a>
+    </div>
+    <h3>Lista de Bonos Fecha <i class="fa fa-calendar"></i></h3>
+    <hr>
+<form method="get" class="form-inline my-3">
+    <div class="form-group mr-2">
+        <label for="id_comunidad" class="mr-2">Filtrar por Comunidad:</label>
+        <select name="comunidad" id="id_comunidad" class="form-control" onchange="this.form.submit()">
+            <option value="">-- Seleccionar Comunidad --</option>
+            {% for comunidad in comunidades_usuario %}
+                <option value="{{ comunidad.pk }}" {% if comunidad_seleccionada == comunidad.pk %}selected{% endif %}>
+                    {{ comunidad.comunidad }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-group mr-2">
+        <label for="id_instalacion" class="mr-2">Filtrar por Instalación:</label>
+        <select name="instalacion" id="id_instalacion" class="form-control" onchange="this.form.submit()">
+            <option value="">-- Seleccionar Instalación --</option>
+            {% for instalacion in instalaciones %}
+                <option value="{{ instalacion.pk }}" {% if instalacion_seleccionada == instalacion.pk %}selected{% endif %}>
+                    {{ instalacion.nombre }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-group mr-2">
+        <label for="search" class="mr-2">Buscar:</label>
+        <div class="input-group">
+            <input type="text" name="search" id="search" class="form-control" placeholder="Buscar..." value="{{ request.GET.search }}" style="max-width: 300px;">
+            <div class="input-group-append">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa fa-search"></i> Buscar
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+    <table class="table table-bordered mt-4">
+        <thead>
+            <tr>
+                <th>Instalación</th>
+                <th>Horario</th>
+                <th>Propietario</th>
+                <th>Estado</th>
+                <th>Fecha Inicio</th>
+                <th>Días</th>
+                <th>Fecha Caducidad</th>
+                <th>Fecha Creación</th>
+                <th>Usuario</th>
+                <th>Activado</th>
+                <th>Fecha Activación</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for bono in bonos %}
+            <tr>
+                <td>{{ bono.instalacion.nombre }}</td>
+                <td>{{ bono.horario.nombre }}</td>
+                <td>{{ bono.user.get_full_name }}</td>
+                <td class="{% if bono.get_estado_display == 'Activo' %}bg-success text-white{% elif bono.get_estado_display == 'Pedido' %}bg-warning text-dark{% elif bono.get_estado_display == 'Gastado' %}bg-danger text-white{% endif %}">
+                    {{ bono.get_estado_display }}
+                </td>
+                <td>{{ bono.fecha_inicio|default:"-" }}</td>
+                <td>{{ bono.dias }}</td>
+                <td>{{ bono.fecha_caducidad|default:"-" }}</td>
+                <td>{{ bono.fecha_creacion }}</td>
+                <td>{{ bono.user.get_full_name }}</td>
+                <td>
+                    {% if bono.activado %}
+                        <i class="fa fa-check text-success"></i> <!-- Tick verde -->
+                    {% else %}
+                        <i class="fa fa-times text-danger"></i> <!-- X roja -->
+                    {% endif %}
+                </td>
+                <td>{{ bono.fecha_activacion|default:"-" }}</td>
+
+                <td>
+                    <a href="{% url 'bono_fecha_update' pk=bono.pk %}{% if comunidad_seleccionada %}?comunidad={{ comunidad_seleccionada }}{% endif %}" class="btn btn-warning btn-sm">
+                        <i class="fa fa-edit"></i>
+                    </a>
+                    <!-- Botón para abrir el modal -->
+                    <button type="button"
+                            class="btn btn-danger btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#confirmDeleteBonoFechaModal{{ bono.pk }}">
+                        <i class="fa fa-trash"></i>
+                    </button>
+
+                    <!-- Modal de confirmación para Bono Fecha -->
+                    <div class="modal fade" id="confirmDeleteBonoFechaModal{{ bono.pk }}" tabindex="-1" aria-labelledby="confirmDeleteBonoFechaLabel{{ bono.pk }}" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <form method="post" action="{% url 'bono_fecha_delete' pk=bono.pk %}{% if comunidad_seleccionada %}?comunidad={{ comunidad_seleccionada }}{% endif %}">
+                                    {% csrf_token %}
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="confirmDeleteBonoFechaLabel{{ bono.pk }}">Confirmar eliminación</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        ¿Estás seguro de que deseas eliminar este bono de fecha?
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-danger">Eliminar</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                </td>
+
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+      {% include "paginacion/paginacion.html" %}
+
+</section>
+{% endblock %}

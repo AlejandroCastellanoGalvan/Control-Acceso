@@ -1,0 +1,99 @@
+{% extends 'sidebar.html' %}
+{% block content %}
+<div class="container mt-4">
+    <h2>📅 Reservas de Instalaciones</h2>
+
+    <!-- 🔽 Selector de comunidad -->
+<!-- 🔽 Selector de comunidad -->
+    <form id="formComunidad" method="get">
+        <div class="mb-4">
+            <label for="selectorComunidad" class="form-label">Filtrar por comunidad:</label>
+            <select id="selectorComunidad" name="comunidad" class="form-select">
+                <option value="">Todas las comunidades</option>
+                {% for comunidad in comunidades %}
+                    <option value="{{ comunidad.id }}" {% if request.GET.comunidad == comunidad.id|stringformat:"s" %}selected{% endif %}>
+                        {{ comunidad.comunidad }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+
+    <!-- 📦 Instalaciones -->
+    <div class="row mb-5" id="contenedorInstalaciones">
+        {% for instalacion in instalaciones %}
+            <div class="col-md-4 mb-3 instalacion-item" data-comunidad="{{ instalacion.comunidad.id }}">
+                <div class="card shadow">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ instalacion.nombre }}</h5>
+                        <p class="text-muted mb-2" style="font-size: 0.9em; border-bottom: 1px solid #ddd;">
+                            {{ instalacion.comunidad.comunidad }}
+                        </p>
+                        <a href="{% url 'calendario_instalacion_backend' instalacion.id %}" class="btn btn-primary">Ver calendario 📅</a>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <p>No tienes instalaciones disponibles.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const selector = document.getElementById('selectorComunidad');
+        const instalaciones = document.querySelectorAll('.instalacion-item');
+    
+        selector.addEventListener('change', function () {
+            const seleccion = this.value;
+    
+            instalaciones.forEach(el => {
+                const comunidadId = el.getAttribute('data-comunidad');
+                if (seleccion === 'todas' || comunidadId === seleccion) {
+                    el.style.display = 'block';
+                } else {
+                    el.style.display = 'none';
+                }
+            });
+        });
+    });
+    </script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const selector = document.getElementById('selectorComunidad');
+    const instalaciones = document.querySelectorAll('.instalacion-item');
+    const currentComunidad = "{{ request.GET.comunidad|default_if_none:'' }}";
+
+    // Mostrar instalaciones al cargar
+    instalaciones.forEach(el => {
+        const comunidadId = el.getAttribute('data-comunidad');
+        if (!currentComunidad || comunidadId === currentComunidad) {
+            el.style.display = 'block';
+        } else {
+            el.style.display = 'none';
+        }
+
+        // Modifica href de botón con ?comunidad=ID
+        const link = el.querySelector('a');
+        if (link && comunidadId === currentComunidad) {
+            link.href += '?comunidad=' + comunidadId;
+        }
+    });
+
+    // Cuando cambia el selector, redirige con el parámetro comunidad
+    selector.addEventListener('change', function () {
+        const comunidadId = this.value;
+        const params = new URLSearchParams(window.location.search);
+        if (comunidadId) {
+            params.set('comunidad', comunidadId);
+        } else {
+            params.delete('comunidad');
+        }
+        window.location.search = params.toString();
+    });
+});
+</script>
+
+
+{% endblock %}

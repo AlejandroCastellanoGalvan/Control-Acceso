@@ -1,0 +1,79 @@
+{% extends "sidebar.html" %}
+
+{% block title %}Lista de ComunidadUsuarioVer{% endblock %}
+
+{% block content %}
+<section class="py-5" style="background-color: white;">
+    <div class="container-fluid">
+        <a href="{% url 'comunidadusuariov_create' %}" class="btn btn-primary my-3">
+            <i class="fa fa-plus"></i> Añadir Usuario a una Comunidad
+        </a>
+        <div class="row">
+            <div class="col-sm-12">
+                <h3>Gestión de Usuarios en Comunidades</h3>
+                <hr>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Comunidad</th>
+                                <th>Fecha de Creación</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in comunidadusuariov_list %}
+                            <tr>
+                                <td>{{ item.usuario.username }}</td> <!-- Asegurando que mostramos el nombre de usuario -->
+                                <td>{{ item.comunidad.comunidad }}</td> <!-- Asegurando que mostramos el nombre de la comunidad -->
+                                <td>{{ item.fecha_creacion|date:"d/m/Y H:i" }}</td> <!-- Formateo de fecha -->
+                                <td>
+                                    <a href="{% url 'comunidadusuariov_update' item.pk %}" class="btn btn-warning btn-sm">
+                                        <i class="fa fa-edit"></i>
+                                    </a>
+
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4">No hay usuarios en comunidades registrados.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <br><br><br>
+    </div>
+</section>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const menuIcon = document.getElementById('menu-icon');
+        const dropdownMenu = document.getElementById('dropdown-menu');
+
+        menuIcon.addEventListener('mouseenter', function () {
+            dropdownMenu.style.display = 'block';
+        });
+
+        menuIcon.addEventListener('mouseleave', function () {
+            setTimeout(function () {
+                if (!dropdownMenu.matches(':hover')) {
+                    dropdownMenu.style.display = 'none';
+                }
+            }, 200);
+        });
+
+        dropdownMenu.addEventListener('mouseleave', function () {
+            dropdownMenu.style.display = 'none';
+        });
+
+        dropdownMenu.addEventListener('mouseenter', function () {
+            dropdownMenu.style.display = 'block';
+        });
+    });
+</script>
+
+{% endblock %}

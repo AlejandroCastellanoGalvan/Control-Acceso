@@ -1,0 +1,131 @@
+{% extends 'sidebar.html' %}
+{% load form_tags %}
+
+{% block content %}
+<div class="container mt-5">
+    <a href="{% url 'permisos_tipousuario_list' %}?{{ request.GET.urlencode }}" class="btn btn-secondary">
+        <i class="fa fa-arrow-left"></i> Volver
+    </a>
+
+    <h2 class="mb-4">{% if object %}Actualizar{% else %}Crear{% endif %} Permiso de Puertas por Tipo Usuario</h2>
+    <p class="text-muted">Escoja primero la puerta para que se carguen los horarios y tipos de usuario disponibles.</p>
+
+    <form method="post">
+        {% csrf_token %}
+        
+        <input type="hidden" name="comunidad" value="{{ request.GET.comunidad }}">
+
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="id_puerta">Puerta</label>
+                <select name="puerta" id="id_puerta" class="form-control">
+                    <option value="">-- Seleccionar Puerta --</option>
+                    {% for puerta in form.puerta.field.queryset %}
+                        <option value="{{ puerta.id }}" {% if puerta.id == form.puerta.value %}selected{% endif %}>
+                            {{ puerta.puerta }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_horario">Horario</label>
+                <select name="horario" id="id_horario" class="form-control">
+                    <option value="">-- Seleccionar Horario --</option>
+                </select>
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_tipo_usuario">Tipo de Usuario</label>
+                <select id="tipo_usuario_select" name="tipo_usuario" class="form-control">
+                    <option value="">-- Seleccionar Tipo de Usuario --</option>
+                </select>
+            </div>
+        </div>
+        <br>
+        <button type="submit" class="btn btn-success">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const puertaSelect = document.getElementById('id_puerta');
+        const horarioSelect = document.getElementById('id_horario');
+        const tipoUsuarioSelect = document.getElementById('tipo_usuario_select');
+
+        // Si hay un valor en la puerta al cargar la página (modo edición)
+        if (puertaSelect.value) {
+            fetchHorariosYTipos(puertaSelect.value);
+        }
+
+        // Añade un event listener para detectar cambios en el dropdown de la puerta.
+        puertaSelect.addEventListener('change', function() {
+            const puertaId = puertaSelect.value;
+            fetchHorariosYTipos(puertaId);
+        });
+
+        function fetchHorariosYTipos(puertaId) {
+            // Realiza una solicitud GET al servidor para obtener los horarios de la puerta seleccionada.
+            fetch(`/backend/get_horarios/?puerta=${puertaId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Error en la respuesta del servidor');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // Limpia el campo de horario y añade la opción por defecto.
+                    horarioSelect.innerHTML = '<option value="">-- Seleccionar Horario --</option>';
+                    
+                    // Itera sobre la lista de horarios y añade cada horario como una opción al campo de horarios.
+                    data.horarios.forEach(horario => {
+                        const option = document.createElement('option');
+                        option.value = horario.id;
+                        option.text = horario.nombre;
+                        horarioSelect.add(option);
+                    });
+
+                    // Preselecciona el horario guardado (si existe)
+                    const savedHorario = '{{ form.horario.value }}';
+                    if (savedHorario) {
+                        horarioSelect.value = savedHorario;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error al cargar los horarios:', error);
+                    horarioSelect.innerHTML = '<option value="">Error al cargar horarios</option>';
+                });
+
+            // Realiza una solicitud GET al servidor para obtener los tipos de usuario para la puerta seleccionada.
+            fetch(`/backend/get_tipos_usuario/?puerta=${puertaId}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Error en la respuesta del servidor');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // Limpia el campo de tipo de usuario y añade la opción por defecto
+                    tipoUsuarioSelect.innerHTML = '<option value="">-- Seleccionar Tipo de Usuario --</option>';
+                    
+                    // Itera sobre la lista de tipos de usuario y añade cada tipo como una opción
+                    data.tipos_usuario.forEach(tipo => {
+                        const option = document.createElement('option');
+                        option.value = tipo.id;
+                        option.text = tipo.nombre;
+                        tipoUsuarioSelect.add(option);
+                    });
+
+                    // Preselecciona el tipo de usuario guardado (si existe)
+                    const savedTipoUsuario = '{{ form.tipo_usuario.value }}';
+                    if (savedTipoUsuario) {
+                        tipoUsuarioSelect.value = savedTipoUsuario;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error al cargar los tipos de usuario:', error);
+                    tipoUsuarioSelect.innerHTML = '<option value="">Error al cargar tipos de usuario</option>';
+                });
+        }
+    });
+</script>
+
+{% endblock %}

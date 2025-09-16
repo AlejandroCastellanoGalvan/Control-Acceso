@@ -1,0 +1,29 @@
+{% extends 'sidebar.html' %}
+{% load form_tags %}
+
+{% block content %}
+<div class="container mt-5">
+
+    <button type="button" class="btn btn-secondary mb-3" onclick="window.history.back()">
+        <i class="fa fa-arrow-left"></i> Volver
+    </button>
+    
+    <h2 class="mb-4">Crear Nuevo Aviso</h2>
+    <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label for="id_tipo" class="form-label">Tipo</label>
+            {{ form.tipo|add_class:"form-control" }}
+        </div>
+        <div class="mb-3">
+            <label for="id_titulo" class="form-label">Título</label>
+            {{ form.titulo|add_class:"form-control" }}
+        </div>
+        <div class="mb-3">
+            <label for="id_mensaje" class="form-label">Mensaje</label>
+            {{ form.mensaje|add_class:"form-control" }}
+        </div>
+        <button type="submit" class="btn btn-primary">Crear Aviso</button>
+    </form>
+</div>
+{% endblock %}

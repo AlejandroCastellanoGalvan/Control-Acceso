@@ -1,0 +1,35 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block title %}{% if object %}Editar Apertura Pin Horarios{% else %}Crear Apertura Pin Horarios{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="mb-4">{% if object %}Editar Apertura Pin Horarios{% else %}Crear Apertura Pin Horarios{% endif %}</h1>
+
+    <button type="button" class="btn btn-secondary mb-3" onclick="window.history.back()">
+        <i class="fa fa-arrow-left"></i> Volver
+    </button>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="id_puerta">Puerta</label>
+                {{ form.puerta|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_horario">Horario</label>
+                {{ form.horario|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_pin">Pin</label>
+                {{ form.pin|add_class:"form-control" }}
+            </div>
+        </div>
+        <br>
+        <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+    </form>
+    <br>
+</div>
+{% endblock %}

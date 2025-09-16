@@ -1,0 +1,77 @@
+{% extends "sidebar.html" %}
+{% block content %}
+<div class="container mt-5">
+  <a href="{% url 'horarios_list' %}" class="btn btn-secondary mb-3">
+    <i class="fa fa-arrow-left"></i> Volver a Horarios
+  </a>
+
+  <h2>Horarios Secundario para: {{ padre.nombre }}</h2>
+  <a href="{% url 'horario2_create' padre.pk %}" class="btn btn-primary mb-3">
+    <i class="fa fa-plus"></i> Crear Horario Secundario
+  </a>
+
+  <table class="table table-bordered">
+    <thead>
+      <tr>
+        <th>Fecha Aplicación</th>
+        <th>Fecha Finalización</th>
+        <th>Nombre</th>
+        <th>Descripción</th>
+        <!-- añade aquí las columnas que necesites -->
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for v in veranos %}
+      <tr>
+        <td>{{ v.fecha_aplicacion }}</td>
+        <td>{{ v.fecha_finalizacion }}</td>
+        <td>{{ v.nombre }}</td>
+        <td>{{ v.descripcion|default_if_none:"" }}</td>
+        <td>
+          <a href="{% url 'horario2_update' v.pk %}" class="btn btn-warning btn-sm">
+            <i class="fa fa-edit"></i>
+          </a>
+          
+        <!-- Botón que abre el modal -->
+        <button type="button"
+                class="btn btn-danger btn-sm"
+                data-bs-toggle="modal"
+                data-bs-target="#confirmDeleteHorario2Modal{{ v.pk }}">
+            <i class="fa fa-trash"></i>
+        </button>
+
+        <!-- Modal de confirmación -->
+        <div class="modal fade" id="confirmDeleteHorario2Modal{{ v.pk }}" tabindex="-1" aria-labelledby="confirmDeleteHorario2Label{{ v.pk }}" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form method="post" action="{% url 'horario2_delete' v.pk %}?{{ request.GET.urlencode }}">
+                        {% csrf_token %}
+                        {% for key, value in request.GET.items %}
+                            <input type="hidden" name="{{ key }}" value="{{ value }}">
+                        {% endfor %}
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="confirmDeleteHorario2Label{{ v.pk }}">Confirmar eliminación</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                        </div>
+                        <div class="modal-body">
+                            ¿Estás seguro de que deseas eliminar el horario <strong>{{ v.nombre }}</strong>?
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="submit" class="btn btn-danger">Eliminar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="text-center">No hay horarios de verano.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

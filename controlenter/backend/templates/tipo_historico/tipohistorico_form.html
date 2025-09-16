@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Formulario de Tipo de Histórico</title>
+</head>
+<body>
+    <h2>Formulario de Tipo de Histórico</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Guardar</button>
+    </form>
+    <a href="{% url 'tipohistorico_list' %}">Volver a la lista</a>
+</body>
+</html>

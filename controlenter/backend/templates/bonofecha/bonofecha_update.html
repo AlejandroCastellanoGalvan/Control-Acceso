@@ -1,0 +1,153 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block content %}
+<div class="container mt-5">
+    <a href="{% url 'bono_fecha_list' %}" class="btn btn-secondary mb-3">
+    <i class="fa fa-arrow-left"></i> Volver
+    </a>
+    
+    <h1 class="mb-4">
+        {% block title %}
+        {% if object %}
+            Editar Bono Fecha
+        {% else %}
+            Crear Bono Fecha
+        {% endif %}
+        {% endblock %}
+    </h1>
+
+    <form method="post" id="bono-form">
+        {% csrf_token %}
+        <div class="form-group col-md-6">
+            <label for="id_instalacion">Instalación</label>
+            {{ form.instalacion|add_class:"form-control" }}
+            {% if form.instalacion.is_disabled %}
+                <!-- Campo oculto para enviar el valor -->
+                <input type="hidden" name="instalacion" value="{{ form.instalacion.value }}">
+            {% endif %}
+        </div>
+        <div class="form-group col-md-6">
+            <label for="id_horario">Horario</label>
+            {{ form.horario|add_class:"form-control" }}
+            {% if form.horario.is_disabled %}
+               <input type="hidden" name="horario" value="{{ form.horario.value }}">
+            {% endif %}
+
+        </div>
+        <div class="form-group col-md-6">
+            <label for="id_user">Usuario</label>
+            {{ form.user|add_class:"form-control" }}
+            {% if form.user.is_disabled %}
+                <!-- Campo oculto para enviar el valor -->
+                <input type="hidden" name="user" value="{{ form.user.value }}">
+            {% endif %}
+        </div>
+
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="id_estado">Estado</label>
+                {{ form.estado|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_fecha_inicio">Fecha Inicio</label>
+                {{ form.fecha_inicio|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_dias">Días</label>
+                {{ form.dias|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="id_fecha_caducidad">Fecha de Caducidad</label>
+                {{ form.fecha_caducidad|add_class:"form-control" }}
+            </div>
+        </div>
+
+        {% if object %}
+        <div class="form-group col-md-6"> 
+            <label class="form-check-label" for="id_activado">¿Este bono está activado?</label>
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="id_activado" name="activado" disabled {% if object.activado %}checked{% endif %}>
+            </div>
+            {% if object.activado and object.fecha_activacion %}
+                <small class="text-muted">Fecha de activación: {{ object.fecha_activacion|date:"d/m/Y H:i" }}</small>
+            {% else %}
+                <small class="text-muted">Este bono no ha sido activado aún.</small>
+            {% endif %}
+        </div>
+        {% endif %}
+        <br>
+        <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const fechaInicioInput = document.getElementById('id_fecha_inicio');
+        const diasInput = document.getElementById('id_dias');  
+        const fechaCaducidadInput = document.getElementById('id_fecha_caducidad');
+        const form = document.getElementById('bono-form');
+
+        // Inicializamos los valores de fecha solo si estamos editando
+        {% if object %}
+            fechaInicioInput.value = "{{ object.fecha_inicio|date:'Y-m-d' }}";  // Formato YYYY-MM-DD
+            fechaCaducidadInput.value = "{{ object.fecha_caducidad|date:'Y-m-d' }}";  // Formato YYYY-MM-DD
+            diasInput.value = "{{ object.dias }}";
+        {% endif %}
+
+        // Función para calcular la fecha de caducidad
+        function updateFechaCaducidad() {
+            const fechaInicio = new Date(fechaInicioInput.value);
+            const dias = parseInt(diasInput.value, 10);
+            if (fechaInicio && !isNaN(dias)) {
+                const fechaCaducidad = new Date(fechaInicio);
+                fechaCaducidad.setDate(fechaCaducidad.getDate() + dias);
+                fechaCaducidadInput.value = fechaCaducidad.toISOString().split('T')[0];  // Formato YYYY-MM-DD
+            }
+        }
+
+        // Función para actualizar los días basados en la fecha de inicio y fecha de caducidad
+        function updateDias() {
+            const fechaInicio = new Date(fechaInicioInput.value);
+            const fechaCaducidad = new Date(fechaCaducidadInput.value);
+            if (fechaInicio && fechaCaducidad && fechaCaducidad > fechaInicio) {
+                const dias = Math.ceil((fechaCaducidad - fechaInicio) / (1000 * 60 * 60 * 24));
+                diasInput.value = dias;
+            }
+        }
+
+        // Función para validar las fechas
+        function validateDates() {
+            const fechaInicio = new Date(fechaInicioInput.value);
+            const fechaCaducidad = new Date(fechaCaducidadInput.value);
+            if (fechaInicio && fechaCaducidad && fechaCaducidad <= fechaInicio) {
+                alert('La fecha de caducidad debe ser mayor que la fecha de inicio.');
+                return false;
+            }
+            return true;
+        }
+
+        // Event listeners
+        fechaInicioInput.addEventListener('change', function() {
+            updateFechaCaducidad();  // Recalcular la fecha de caducidad al cambiar la fecha de inicio
+            updateDias();            // Recalcular los días al cambiar la fecha de inicio
+        });
+
+        diasInput.addEventListener('input', updateFechaCaducidad);  // Recalcular la fecha de caducidad al cambiar los días
+        // Recalcular los días al cambiar la fecha de caducidad
+        fechaCaducidadInput.addEventListener('change', updateDias);
+
+        form.addEventListener('submit', function(event) {
+            if (!validateDates()) {
+                event.preventDefault();  // Evita el envío si las fechas no son válidas
+            }
+        });
+
+        // Si estás editando, actualiza los días y la fecha de caducidad al cargar la página
+        {% if object %}
+            updateDias();            // Actualiza los días basados en la fecha de inicio y caducidad
+            updateFechaCaducidad();   // Actualiza la fecha de caducidad basándose en los días
+        {% endif %}
+    });
+</script>
+{% endblock %}

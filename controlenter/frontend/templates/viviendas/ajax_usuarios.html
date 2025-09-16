@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<h4>Usuarios de la Vivienda: {{ vivienda.vivienda }}</h4>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Usuario</th>
+            <th>Nombre Completo</th>
+            <th>Email</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for usuario in usuarios %}
+        <tr>
+            <td>{{ usuario.username }}</td>
+            <td>{{ usuario.email }}</td>
+            <td>
+                <button class="btn btn-primary btn-sm ver-llaves-btn" data-usuario-id="{{ usuario.id }}" data-container-id="llaves-container-{{ usuario.id }}">Ver Llaves</button>
+            </td>
+        </tr>
+        <tr id="llaves-container-{{ usuario.id }}" class="llaves-container" style="display: none;">
+            <td colspan="4">
+                <!-- Aquí se cargarán las llaves mediante AJAX -->
+                <div class="llaves-content"></div>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block title %}{% if object %}Editar Permiso Llaves{% else %}Crear Permiso Llaves{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <a href="{% url 'permisos_llaves_list' %}?{{ request.GET.urlencode }}" class="btn btn-secondary mb-3">
+        <i class="fa fa-arrow-left"></i> Volver
+    </a>
+    <h1 class="mb-4">{% if object %}Editar Permiso Llaves{% else %}Crear Permiso Llaves{% endif %}</h1>
+    
+    <!-- Selección de Comunidad -->
+    <div class="form-group col-md-6">
+        <label for="comunidad_select">Comunidad</label>
+        <select id="comunidad_select" name="comunidad" class="form-control">
+            <option value="">Seleccione una comunidad</option>
+            {% for comunidad in comunidades_disponibles %}
+                <option value="{{ comunidad.id }}" {% if comunidad.id|stringformat:"s" == comunidad_actual %}selected{% endif %}>{{ comunidad.comunidad }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="{{ form.instalaciones.id_for_label }}">Instalaciones</label>
+                {{ form.instalaciones|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="{{ form.llaves.id_for_label }}">Llaves</label>
+                {{ form.llaves|add_class:"form-control" }}
+            </div>
+            <div class="form-group col-md-6">
+                <label for="{{ form.horario.id_for_label }}">Horario</label>
+                {{ form.horario|add_class:"form-control" }}
+            </div>
+        </div>
+        <br>
+        <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+    </form>
+    <br>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const comunidadSelect = document.getElementById('comunidad_select');
+        const instalacionesField = document.getElementById('{{ form.instalaciones.auto_id }}');
+        const llavesField = document.getElementById('{{ form.llaves.auto_id }}');
+        const horariosField = document.getElementById('{{ form.horario.auto_id }}');
+
+        function cargarDatos(comunidadId) {
+            if (!comunidadId) {
+                instalacionesField.disabled = true;
+                llavesField.disabled = true;
+                horariosField.disabled = true;
+                instalacionesField.innerHTML = '<option value="">Seleccione una instalación</option>';
+                llavesField.innerHTML = '<option value="">Seleccione una llave</option>';
+                horariosField.innerHTML = '<option value="">Seleccione un horario</option>';
+                return;
+            }
+
+            instalacionesField.disabled = false;
+            llavesField.disabled = false;
+            horariosField.disabled = false;
+
+            fetch(`/backend/get_instalaciones/?comunidad=${comunidadId}`)
+                .then(res => res.json())
+                .then(data => {
+                    instalacionesField.innerHTML = '<option value="">Seleccione una instalación</option>';
+                    data.instalaciones.forEach(instalacion => {
+                        const option = document.createElement('option');
+                        option.value = instalacion.id;
+                        option.text = instalacion.nombre;
+                        instalacionesField.add(option);
+                    });
+                });
+
+            fetch(`/backend/get_llaves/?comunidad=${comunidadId}`)
+                .then(res => res.json())
+                .then(data => {
+                    llavesField.innerHTML = '<option value="">Seleccione una llave</option>';
+                    data.llaves.forEach(llave => {
+                        const option = document.createElement('option');
+                        option.value = llave.id;
+                        option.text = llave.nombre;
+                        llavesField.add(option);
+                    });
+                });
+
+            fetch(`/backend/get_horarios/?comunidad=${comunidadId}`)
+                .then(res => res.json())
+                .then(data => {
+                    horariosField.innerHTML = '<option value="">Seleccione un horario</option>';
+                    data.horarios.forEach(horario => {
+                        const option = document.createElement('option');
+                        option.value = horario.id;
+                        option.text = horario.nombre;
+                        horariosField.add(option);
+                    });
+                });
+        }
+
+        // Escuchar cambios manuales
+        comunidadSelect.addEventListener('change', function () {
+            cargarDatos(this.value);
+        });
+
+        // Si hay una comunidad seleccionada (por URL o anterior), cargarla
+        if (comunidadSelect.value) {
+            cargarDatos(comunidadSelect.value);
+        }
+    });
+</script>
+{% endblock %}

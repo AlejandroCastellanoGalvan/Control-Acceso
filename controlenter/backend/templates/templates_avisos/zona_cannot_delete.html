@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}No se puede eliminar la zona{% endblock %}
+
+{% block content %}
+<br>
+    <h1>No se puede eliminar la zona</h1>
+    <p>No puedes eliminar la zona <strong>{{ zona.zona }}</strong> porque tiene comunidades asociadas. Primero debes eliminar las comunidades que pertenecen a esta zona.</p>
+    <a href="{% url 'zona_list' %}" class="btn btn-primary">Volver a la lista de zonas</a>
+    <br>
+    <br>
+{% endblock %}

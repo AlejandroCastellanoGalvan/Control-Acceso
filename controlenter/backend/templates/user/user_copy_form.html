@@ -1,0 +1,229 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="mb-4">Copiar Usuario: {{ original_user.get_full_name|default:original_user.username }}</h1>
+    
+    <a href="{% url 'user_update' original_user.pk %}" class="btn btn-secondary mb-3">
+        <i class="fa fa-arrow-left"></i> Volver
+    </a>
+
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" id="copyUserForm" action="{% url 'user_copy' original_user.pk %}">        
+    {% csrf_token %}
+        
+        <!-- Selección de comunidad destino -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Seleccionar Comunidad Destino</h5>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="comunidad_destino">Comunidad:</label>
+                    <select id="comunidad_destino" name="comunidad_destino" class="form-control" required>
+                        <option value="">Seleccione una comunidad</option>
+                        {% for item in user_communities %}
+                            <option value="{{ item.comunidad.id }}">{{ item.comunidad.comunidad }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Preview del nuevo username -->
+                <div class="form-group">
+                    <label>Nuevo Username:</label>
+                    <input type="text" id="preview_username" class="form-control" readonly 
+                           placeholder="Seleccione una comunidad para ver el preview">
+                </div>
+            </div>
+        </div>
+
+        <!-- Datos del usuario -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Datos del Usuario (se copiarán automáticamente)</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Nombre:</strong> {{ original_user.first_name }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Apellido:</strong> {{ original_user.last_name }}</p>
+                        <p><strong>Nivel Usuario:</strong> {{ original_profile.nivel_usuario }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tipo de usuario -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Tipo de Usuario</h5>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="tipo_usuario">Tipo de Usuario:</label>
+                    <select id="tipo_usuario" name="tipo_usuario" class="form-control" required disabled>
+                        <option value="">Primero seleccione una comunidad</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Llaves que se copiarán -->
+        {% if user_keys %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Llaves que se copiarán ({{ user_keys.count }})</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-info">Se copiarán todas estas llaves a la comunidad y el usuario de destino:</p>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Llave Actual</th>
+                                <th>Nueva Llave</th>
+                                <th>Descripción</th>
+                                <th>Activo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="keys_preview">
+                            {% for llave in user_keys %}
+                            <tr>
+                                <td>{{ llave.llave }}</td>
+                                <td class="new-key-name">Seleccione comunidad</td>
+                                <td>{{ llave.descripcion|default:"-" }}</td>
+                                <td>
+                                    {% if llave.activo %}
+                                        <span class="text-success">✓</span>
+                                    {% else %}
+                                        <span class="text-danger">✗</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+            <i class="fa fa-copy"></i> Crear Usuario Copiado
+        </button>
+        <br><br>
+
+
+
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const comunidadSelect = document.getElementById('comunidad_destino');
+    const tipoUsuarioSelect = document.getElementById('tipo_usuario');
+    const previewUsername = document.getElementById('preview_username');
+    const submitBtn = document.getElementById('submitBtn');
+    const originalUsername = '{{ original_user.username }}';
+    const comunidadOrigenId = '{{ comunidad_origen_id|stringformat:"s" }}';
+
+    // 🐛 DEBUG: Imprimir valores iniciales
+    console.log('Original Username:', originalUsername);
+    console.log('Comunidad Origen ID:', comunidadOrigenId);
+
+    // 🔧 MEJORADO: Función para remover prefijo
+    function removePrefix(str, prefix) {
+        console.log(`Removiendo prefijo "${prefix}" de "${str}"`);
+        if (str.startsWith(prefix)) {
+            const result = str.slice(prefix.length);
+            console.log(`Resultado: "${result}"`);
+            return result;
+        }
+        console.log(`No se encontró el prefijo, devolviendo original: "${str}"`);
+        return str;
+    }
+
+    // 🔧 MEJORADO: Función para generar nuevo username
+    function generateNewUsername(comunidadDestinoId) {
+        const baseUsername = removePrefix(originalUsername, comunidadOrigenId);
+        const comunidadPadded = comunidadDestinoId.padStart(2, '0');
+        const newUsername = comunidadPadded  + baseUsername;
+        
+        console.log('Generando nuevo username:');
+        console.log('  Comunidad destino:', comunidadDestinoId);
+        console.log('  Base username:', baseUsername);
+        console.log('  Nuevo username:', newUsername);
+        
+        return newUsername;
+    }
+
+    comunidadSelect.addEventListener('change', function() {
+        const comunidadId = this.value;
+
+        if (comunidadId) {
+            const newUsername = generateNewUsername(comunidadId);
+            previewUsername.value = newUsername;
+
+            // Actualizar vista previa de llaves
+            document.querySelectorAll('.new-key-name').forEach(cell => {
+                cell.innerHTML = `<span class="text-success">${cell.parentNode.children[0].textContent.trim()}</span><small class="text-muted d-block">(se creará)</small>`;
+            });
+
+            // Cargar tipos de usuario
+            fetch(`/backend/get_tipos_usuario_comunidad/${comunidadId}/`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    tipoUsuarioSelect.innerHTML = '<option value="">Seleccione un tipo</option>';
+                    data.tipos_usuario.forEach(tipo => {
+                        const option = document.createElement('option');
+                        option.value = tipo.id;
+                        option.textContent = tipo.nombre;
+                        tipoUsuarioSelect.appendChild(option);
+                    });
+                    tipoUsuarioSelect.disabled = false;
+                })
+                .catch(error => {
+                    console.error('Error cargando tipos de usuario:', error);
+                    tipoUsuarioSelect.innerHTML = '<option value="">Error al cargar tipos</option>';
+                });
+        } else {
+            previewUsername.value = '';
+            tipoUsuarioSelect.innerHTML = '<option value="">Primero seleccione una comunidad</option>';
+            tipoUsuarioSelect.disabled = true;
+
+            document.querySelectorAll('.new-key-name').forEach(cell => {
+                cell.innerHTML = '<span class="text-success">Seleccione comunidad</span><small class="text-muted d-block">(se creará)</small>';
+            });
+        }
+
+        checkFormValid();
+    });
+
+    tipoUsuarioSelect.addEventListener('change', checkFormValid);
+
+    function checkFormValid() {
+        const isValid = comunidadSelect.value && tipoUsuarioSelect.value;
+        submitBtn.disabled = !isValid;
+    }
+});
+</script>
+
+
+{% endblock %}

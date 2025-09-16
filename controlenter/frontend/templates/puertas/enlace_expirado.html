@@ -1,0 +1,11 @@
+{% extends 'base_sin_navbar.html' %}
+{% block content %}
+<div class="container mt-5 text-center">
+    <h2>Link de apertura fuera del horario</h2>
+    <p>
+        Este permiso de apertura es para el día {{ dia|date:"d/m/Y" }}
+        desde {{ hora_inicio|time:"H:i" }} hasta {{ hora_fin|time:"H:i" }}.
+    </p>
+    <a href="/" class="btn btn-primary mt-3">Volver al inicio</a>
+</div>
+{% endblock %}

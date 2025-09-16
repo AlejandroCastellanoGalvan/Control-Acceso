@@ -1,0 +1,812 @@
+{% extends "sidebar.html" %}
+{% load form_tags %}
+
+{% block title %}{% if object %}Editar Comunidad{% else %}Crear Comunidad{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+
+    {% if object %}
+    <!-- Botones para mostrar/ocultar los bloques -->
+    <div class="d-flex justify-content-start mb-3">
+        <button style="margin-right: 20px;" class="btn btn-secondary mr-2" onclick="mostrarBloque('bloqueComunidad')">
+            <i class="fas fa-building"></i> Comunidad
+        </button>
+        <button style="margin-right: 20px;" class="btn btn-primary mr-2" onclick="mostrarBloque('bloqueUsuariosComunidad')">
+            <i class="fa fa-user"></i> Usuarios
+        </button>
+        <button style="margin-right: 20px;" class="btn btn-success mr-2" onclick="mostrarBloque('bloqueTiposUsuarioComunidad')">
+            <i class="fa fa-users"></i> Tipos de Usuario
+        </button>
+        <button style="margin-right: 20px;" class="btn btn-info mr-2" onclick="mostrarBloque('bloqueHorariosComunidad')">
+            <i class="fa fa-clock"></i> Horarios
+        </button>
+        <!-- Botón para Bloques -->
+        <button style="margin-right: 20px;" class="btn btn-warning mr-2" onclick="mostrarBloque('bloqueBloquesComunidad')">
+            <i class="fas fa-layer-group"></i> Bloques
+        </button>
+        <!-- Botón para Viviendas -->
+        <button style="margin-right: 20px;" class="btn btn-dark" onclick="mostrarBloque('bloqueViviendasComunidad')">
+            <i class="fas fa-home"></i> Viviendas
+        </button>
+        <button style="margin-right: 20px;" class="btn btn-info" onclick="mostrarBloque('bloqueInstalacionesComunidad')">
+            <i class="fas fa-tools"></i> Instalaciones
+        </button>
+        <a href="{% url 'comunidad_list' %}" class="btn btn-secondary mb-3">
+        <i class="fa fa-arrow-left"></i> Volver
+        </a>
+    </div>
+    
+
+    <!-- Tabla de usuarios en la comunidad -->
+<div id="bloqueUsuariosComunidad" style="display:none;">
+<h3>Usuarios en: {{ object.comunidad }}</h3>
+<hr>
+
+<div class="row mb-2">
+    <div class="col-md-6">
+        <p style="font-size: 16px;">
+            <strong>Total de usuarios:</strong> 
+            <span id="totalUsuarios">{{ comunidad_usuarios|length }}</span> | 
+            <strong>Mostrando:</strong> 
+            <span id="usuariosVisibles">{{ comunidad_usuarios|length }}</span>
+        </p>
+    </div>
+    <div class="col-md-6 text-right">
+        <input id="searchUsuarios" type="text" class="form-control form-control-sm" placeholder="Buscar usuario...">
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-hover" id="tableUsuarios">
+        <thead>
+            <tr>
+                <th>Usuario</th>
+                <th>Fecha de Creación</th>
+                <th>Acciones</th> 
+            </tr>
+        </thead>
+        <tbody id="tableUsuariosBody">
+            {% for item in comunidad_usuarios %}
+            <tr class="usuario-row"
+                data-username="{{ item.usuario.username|lower }}"
+                data-fecha="{{ item.fecha_creacion }}">
+                <td>{{ item.usuario.username }}</td>
+                <td>{{ item.fecha_creacion|date:"d/m/Y H:i" }}</td>
+                <td>
+                    <a href="{% url 'user_update' user.id %}?{{ request.GET.urlencode }}" class="btn btn-warning btn-sm">
+                        <i class="fa fa-edit"></i>
+                    </a>
+
+                    <a href="{% url 'comunidadusuariov_delete' pk=item.pk user_id=item.usuario.id %}" class="btn btn-danger btn-sm">
+                        <i class="fa fa-trash"></i>
+                    </a>
+                </td> 
+            </tr>
+            {% empty %}
+            <tr id="noUsuariosRow">
+                <td colspan="3">No hay usuarios asociados a esta comunidad.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div id="noResultsUsuarios" style="display: none;" class="alert alert-info">
+    <i class="fa fa-info-circle"></i> No se encontraron usuarios que coincidan con la búsqueda.
+</div>
+
+<div id="paginationControlsUsuarios" class="d-flex justify-content-between align-items-center mt-3" style="display: none;">
+    <div><span id="paginationInfoUsuarios">Mostrando 1-10 de 0 registros</span></div>
+    <nav aria-label="Paginación de usuarios">
+        <ul class="pagination pagination-sm mb-0" id="paginationListUsuarios"></ul>
+    </nav>
+    <div>
+        <select id="itemsPerPageUsuarios" class="form-control form-control-sm" style="width: auto;">
+            <option value="10">10 por página</option>
+            <option value="25">25 por página</option>
+            <option value="50">50 por página</option>
+        </select>
+    </div>
+</div>
+
+
+</div>
+
+<!-- Tabla de tipos de usuario en la comunidad -->
+<div id="bloqueTiposUsuarioComunidad"  style="display:none;">
+    <h3>Tipos de Usuario en: {{ object.comunidad }}</h3>
+    <hr>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead>
+                <tr>
+                    <th>Tipo de Usuario</th>
+                    {% if tipos_usuario %}
+                    <th>Acciones</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% if tipos_usuario %}
+                    {% for tipo in tipos_usuario %}
+                    <tr>
+                        <td>{{ tipo.nombre }}</td>
+                        {% if tipos_usuario %}
+                        <td>
+                            <form method="post" action="{% url 'tipo_usuario_delete' pk=tipo.pk %}" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="from_update" value="true"> <!-- Parámetro oculto -->
+                                <button type="submit" class="btn btn-danger btn-sm">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="2">No hay tipos de usuario en esta comunidad.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <form method="post">
+                                {% csrf_token %}
+                                <label for="copy_from_comunidad">Copiar tipos de usuario desde:</label>
+                                <select name="copy_from_comunidad" id="copy_from_comunidad" class="form-control">
+                                    <option value="">Seleccione una comunidad</option>
+                                    {% for comunidad in comunidades_usuario %}
+                                        <option value="{{ comunidad.comunidad.id }}">{{ comunidad.comunidad }}</option>
+                                    {% endfor %}
+                                </select>
+                                <br>
+                                <button type="submit" class="btn btn-primary">Copiar</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+    <h3>Agregar Tipo de Usuario</h3>
+    <hr>
+    <form method="post" action="{% url 'comunidad_update' pk=object.id %}">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="id_nombre">Nombre del Tipo de Usuario</label>
+            <input type="text" name="nombre" id="id_nombre" class="form-control" required>
+        </div>
+        <input type="hidden" name="comunidad_id" value="{{ object.id }}"> <!-- ID de la comunidad actual -->
+        <br>
+        <button type="submit" class="btn btn-success">Añadir Tipo de Usuario</button>
+    </form>
+
+<br>
+</div>
+
+
+<!-- Formulario para añadir un nuevo Tipo de Usuario -->
+
+{% endif %}
+
+<!-- Tabla de horarios en la comunidad -->
+<div id="bloqueHorariosComunidad"  style="display:none;">
+    <h3>Horarios en: {{ object.comunidad }}</h3>
+    <hr>
+    <div class="alert alert-info">
+        Tras eliminar un horario y marcarse como <strong>"Pendiente borrado"</strong>, este tarda unos 10 segundos en eliminarse.
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+
+                    {% if horarios %}
+                    <th>Acciones</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% if horarios %}
+                    {% for horario in horarios %}
+                    <tr>
+                        <td>{{ horario.nombre }}</td>
+
+                        {% if horarios %}
+                        <td>
+                        <a href="{% url 'horarios_update' pk=horario.pk %}" class="btn btn-warning btn-sm" title="Editar">
+                            <i class="fa fa-edit"></i>
+                        </a>
+                        {% if horario.accion != "Pendiente borrado" %}
+                            <form method="post" action="{% url 'horarios_delete' pk=horario.pk %}" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger btn-sm">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+                            </form>
+                        {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="2">No hay horarios en esta comunidad.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <form method="post">
+                                {% csrf_token %}
+                                <label for="copy_from_comunidad_horarios">Copiar horarios desde:</label>
+                                <select name="copy_from_comunidad_horarios" id="copy_from_comunidad_horarios" class="form-control">
+                                    <option value="">Seleccione una comunidad</option>
+                                    {% for comunidad in comunidades_usuario %}
+                                        <option value="{{ comunidad.comunidad.id }}">{{ comunidad.comunidad }}</option>
+                                    {% endfor %}
+                                </select>
+                                <br>
+                                <button type="submit" class="btn btn-primary">Copiar</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="bloqueBloquesComunidad" style="display:none;">
+    <h4>Añadir Bloque</h4>
+
+    <form method="post" class="mb-4">
+    {% csrf_token %}
+    <div class="form-row">
+        <div class="form-group col-md-4">
+            <label for="id_bloque">Nombre del Bloque</label>
+            {{ bloque_form.bloque }}
+        </div>
+        <div class="form-group col-md-6">
+            <label for="id_descripcion">Descripción</label>
+            {{ bloque_form.descripcion }}
+        </div>
+        <br>
+        <div class="form-group col-md-2 d-flex align-items-end">
+            <button type="submit" class="btn btn-success btn-block">Añadir Bloque</button>
+        </div>
+    </div>
+</form>
+
+    <h3>Bloques en: {{ object.comunidad }}</h3>
+    <hr>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead>
+                <tr>
+                    <th>Bloque</th>
+                    <th>Descripción</th>
+                    <th>Acciones</th> 
+                </tr>
+            </thead>
+            <tbody>
+                {% for bloque in bloques %}
+                <tr>
+                    <td>{{ bloque.bloque }}</td>
+                    <td>{{ bloque.descripcion|default_if_none:"" }}</td>
+                    <td>
+                        <a href="{% url 'bloque_update' bloque.pk %}?comunidad_id={{ object.id }}" class="btn btn-warning btn-sm">
+                            <i class="fa fa-edit"></i>
+                        </a>
+                        <a href="{% url 'bloque_delete' bloque.pk %}?comunidad_id={{ object.id }}"
+                            class="btn btn-danger btn-sm">
+                            <i class="fa fa-trash"></i>
+                        </a>
+                    </td> 
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3">No hay bloques asociados a esta comunidad.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="bloqueViviendasComunidad" style="display:none;">
+    {% if user.is_authenticated %}
+    {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador' or user.userprofile.nivel_usuario == 'Gestor Avanzado' %}
+    <h4>Añadir Vivienda</h4>
+    <form method="post" class="mb-4">
+    {% csrf_token %}
+    <div class="form-row">
+        <div class="form-group col-md-4">
+            <label for="id_bloque">Bloque</label>
+            {{ vivienda_form.bloque }}
+        </div>
+        <div class="form-group col-md-4">
+            <label for="id_vivienda">Nombre de Vivienda</label>
+            {{ vivienda_form.vivienda }}
+        </div>
+        <div class="form-group col-md-4">
+            <label for="id_descripcion">Descripción</label>
+            {{ vivienda_form.descripcion}}
+        </div>
+        <div class="form-group col-md-4">
+            <label for="id_tipo">Tipo</label>
+            {{ vivienda_form.tipo }}
+        </div>
+        <br>
+        <div class="form-group col-md-2 d-flex align-items-end">
+            <button type="submit" class="btn btn-success btn-block">Añadir Vivienda</button>
+        </div>
+    </div>
+</form>
+
+    {% endif %}
+    {% endif %}
+
+    
+    <h3>Viviendas en los bloques de: {{ object.comunidad }}</h3>
+
+<div class="row mb-2">
+    <div class="col-md-6">
+        <p style="font-size: 16px;">
+            <strong>Total de viviendas:</strong> 
+            <span id="totalViviendas">{{ viviendas|length }}</span> | 
+            <strong>Mostrando:</strong> 
+            <span id="viviendasVisibles">{{ viviendas|length }}</span>
+        </p>
+    </div>
+    <div class="col-md-6 text-right">
+        <input id="searchViviendas" type="text" class="form-control form-control-sm" placeholder="Buscar vivienda...">
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-bordered table-hover" id="tableViviendas">
+        <thead>
+            <tr>
+                <th>Vivienda</th>
+                <th>Descripción</th>
+                <th>Tipo</th>
+                <th>Bloque</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tableViviendasBody">
+            {% for vivienda in viviendas %}
+            <tr class="vivienda-row"
+                data-vivienda="{{ vivienda.vivienda|lower }}"
+                data-descripcion="{{ vivienda.descripcion|default_if_none:''|lower }}"
+                data-tipo="{{ vivienda.tipo|default_if_none:''|lower }}"
+                data-bloque="{{ vivienda.bloque.bloque }}">
+                <td>{{ vivienda.vivienda }}</td>
+                <td>{{ vivienda.descripcion|default_if_none:"" }}</td>
+                <td>{{ vivienda.tipo|default_if_none:"" }}</td>
+                <td>{{ vivienda.bloque.bloque }}</td>
+                <td>
+                    <a href="{% url 'vivienda_update' vivienda.pk %}?comunidad_id={{ object.id }}" class="btn btn-warning btn-sm">
+                        <i class="fa fa-edit"></i>
+                    </a>
+                    <a href="{% url 'vivienda_delete' vivienda.pk %}?comunidad_id={{ object.id }}" class="btn btn-danger btn-sm">
+                        <i class="fa fa-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr id="noViviendasRow">
+                <td colspan="5">No hay viviendas asociadas a esta comunidad.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Mensaje de "no resultados" -->
+<div id="noResultsViviendas" style="display: none;" class="alert alert-info">
+    <i class="fa fa-info-circle"></i> No se encontraron viviendas que coincidan con la búsqueda.
+</div>
+
+<!-- Paginación -->
+<div id="paginationControlsViviendas" class="d-flex justify-content-between align-items-center mt-3" style="display: none;">
+    <div><span id="paginationInfoViviendas">Mostrando 1-10 de 0 registros</span></div>
+    <nav aria-label="Paginación de viviendas">
+        <ul class="pagination pagination-sm mb-0" id="paginationListViviendas"></ul>
+    </nav>
+    <div>
+        <select id="itemsPerPageViviendas" class="form-control form-control-sm" style="width: auto;">
+            <option value="10">10 por página</option>
+            <option value="25">25 por página</option>
+            <option value="50">50 por página</option>
+        </select>
+    </div>
+</div>
+
+<br><br><br>
+
+
+
+</div>
+
+<!-- Tabla de Instalaciones en la Comunidad -->
+<div id="bloqueInstalacionesComunidad" style="display:none;">
+    <h3>Instalaciones en: {{ object.comunidad }}</h3>
+    <hr>
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead>
+                <tr>
+                    <th>Instalación</th>
+                    <th>Bono Cantidad</th>
+                    <th>Bono Fecha</th>
+                    <th>Sin Bonos</th>
+                    <th>Con Bonos</th>
+
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for instalacion in instalaciones %}
+                <tr>
+                    <td>{{ instalacion.nombre }}</td>
+                    <td>
+                        {% if instalacion.conbonocantidad %}
+                            <i class="fa fa-check text-success"></i> 
+                        {% else %}
+                            <i class="fa fa-times text-danger"></i>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if instalacion.conbonofecha %}
+                            <i class="fa fa-check text-success"></i> 
+                        {% else %}
+                            <i class="fa fa-times text-danger"></i>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if instalacion.es_reservable_sin_bonos %}
+                            <i class="fa fa-check text-success"></i> 
+                        {% else %}
+                            <i class="fa fa-times text-danger"></i>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if instalacion.es_reservable_con_bonos %}
+                            <i class="fa fa-check text-success"></i> 
+                        {% else %}
+                            <i class="fa fa-times text-danger"></i>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'instalaciones_update' pk=instalacion.pk %}" class="btn btn-warning btn-sm">
+                            <i class="fa fa-edit"></i>
+                        </a>
+                        {% if user.is_authenticated %}
+                        {% if user.is_superuser or user.userprofile.nivel_usuario == 'Administrador' or user.userprofile.nivel_usuario == 'Gestor Avanzado' %}
+                        <a href="{% url 'instalaciones_delete' pk=instalacion.pk %}" class="btn btn-danger btn-sm">
+                            <i class="fa fa-trash"></i>
+                        </a>
+                        {% endif %}
+                        {% endif %}
+                        
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3">No hay instalaciones en esta comunidad.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="bloqueComunidad" style="display:block;">
+
+    <div class="container-fluid">
+
+        {% if not object %}
+
+        <button type="button" class="btn btn-secondary mb-3" onclick="window.history.back()">
+            <i class="fa fa-arrow-left"></i> Volver
+        </button>
+        {% endif %}
+
+        <h1 class="mb-4">{% if object %}Editar {{ object.comunidad }}{% else %}Crear Comunidad{% endif %}</h1>
+
+        <!-- Mostrar errores del formulario -->
+        {% if form.errors %}
+            <div class="alert alert-danger">
+                <ul>
+                    {% for field in form %}
+                        {% for error in field.errors %}
+                            <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="id_comunidad">Comunidad</label>
+                    {{ form.comunidad|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_descripcion">Descripción</label>
+                    {{ form.descripcion|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_zona">Zona</label>
+                    {{ form.zona|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_maximo_llaves_usuario">Máximo de Llaves por Usuario</label>
+                    {{ form.maximo_llaves_usuario|add_class:"form-control" }}
+                </div>
+                <div class="form-group col-md-6">
+                    <label for="id_maximo_llaves_vivienda">Máximo de Llaves por Vivienda</label>
+                    {{ form.maximo_llaves_vivienda|add_class:"form-control" }}
+                </div>
+                {% if object %}
+                <div class="form-group col-md-6">
+                    <label for="id_tipo_usuario_defecto">Tipo de Usuario Defecto</label>
+                    {{ form.tipo_usuario_defecto|add_class:"form-control" }}
+                </div>
+                
+                {% endif %}
+            </div>
+            <br>
+            {% if user.is_authenticated %}
+            {% if user.is_staff or user.is_superuser or user_profile.nivel_usuario == 'Administrador' or user_profile.nivel_usuario == 'Gestor Avanzado'%}
+            <button type="submit" class="btn btn-primary">{% if object %}Actualizar{% else %}Crear{% endif %}</button>
+
+            {% endif %}
+            {% endif %}
+        </form>
+        <br>
+
+    </div>
+</div>
+</div>
+
+<script>
+  function mostrarBloque(bloqueId) {
+    // 1) Ocultamos todos los bloques
+    const bloques = [
+      'bloqueComunidad',
+      'bloqueUsuariosComunidad',
+      'bloqueTiposUsuarioComunidad',
+      'bloqueHorariosComunidad',
+      'bloqueBloquesComunidad',
+      'bloqueViviendasComunidad',
+      'bloqueInstalacionesComunidad'
+    ];
+    bloques.forEach(function(id) {
+      document.getElementById(id).style.display = 'none';
+    });
+
+    // 2) Mostramos sólo el bloque seleccionado
+    document.getElementById(bloqueId).style.display = 'block';
+
+    window.location.hash = '#' + bloqueId;
+  }
+</script>
+
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // 1) Si hay un hash en la URL, lo usamos para mostrar ese bloque
+    let hash = window.location.hash;            // Ej: "#bloqueViviendasComunidad"
+    if (hash) {
+      // Le quitamos la almohadilla y comprobamos que exista el elemento
+      const bloqueId = hash.substring(1);       // ej: "bloqueViviendasComunidad"
+      if (document.getElementById(bloqueId)) {
+        mostrarBloque(bloqueId);
+        return; // Ya mostramos el bloque deseado
+      }
+    }
+
+  });
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const rows = Array.from(document.querySelectorAll('.vivienda-row'));
+    const table = document.getElementById('tableViviendas');
+    const tbody = document.getElementById('tableViviendasBody');
+    const totalSpan = document.getElementById('totalViviendas');
+    const visiblesSpan = document.getElementById('viviendasVisibles');
+    const searchInput = document.getElementById('searchViviendas');
+    const paginationInfo = document.getElementById('paginationInfoViviendas');
+    const paginationList = document.getElementById('paginationListViviendas');
+    const paginationControls = document.getElementById('paginationControlsViviendas');
+    const itemsPerPageSelect = document.getElementById('itemsPerPageViviendas');
+    const noResultsMessage = document.getElementById('noResultsViviendas');
+
+    let currentPage = 1;
+    let itemsPerPage = parseInt(itemsPerPageSelect.value);
+
+    function filterRows() {
+        const searchTerm = searchInput.value.trim().toLowerCase();
+        return rows.filter(row => {
+            const vivienda = row.dataset.vivienda || '';
+            const descripcion = row.dataset.descripcion || '';
+            const tipo = row.dataset.tipo || '';
+            const bloque = row.dataset.bloque || '';
+            return (
+                vivienda.includes(searchTerm) ||
+                descripcion.includes(searchTerm) ||
+                tipo.includes(searchTerm) ||
+                bloque.includes(searchTerm)
+            );
+        });
+    }
+
+    function renderPagination(filteredRows) {
+        const totalItems = filteredRows.length;
+        const totalPages = Math.ceil(totalItems / itemsPerPage);
+        currentPage = Math.min(currentPage, totalPages || 1);
+
+        // Mostrar/ocultar paginación
+        paginationControls.style.display = totalItems > itemsPerPage ? 'flex' : 'none';
+
+        // Mostrar información
+        const start = (currentPage - 1) * itemsPerPage + 1;
+        const end = Math.min(start + itemsPerPage - 1, totalItems);
+        paginationInfo.textContent = `Mostrando ${start}-${end} de ${totalItems} registros`;
+
+        // Botones
+        paginationList.innerHTML = '';
+
+        const addBtn = (label, page, disabled = false, active = false) => {
+            const li = document.createElement('li');
+            li.className = `page-item ${disabled ? 'disabled' : ''} ${active ? 'active' : ''}`;
+            const a = document.createElement('a');
+            a.className = 'page-link';
+            a.href = '#';
+            a.textContent = label;
+            if (!disabled) {
+                a.onclick = (e) => {
+                    e.preventDefault();
+                    currentPage = page;
+                    render(filteredRows);
+                };
+            }
+            li.appendChild(a);
+            paginationList.appendChild(li);
+        };
+
+        addBtn('«', currentPage - 1, currentPage === 1);
+        for (let i = 1; i <= totalPages; i++) {
+            addBtn(i, i, false, i === currentPage);
+        }
+        addBtn('»', currentPage + 1, currentPage === totalPages);
+    }
+
+    function render(filteredRows) {
+        rows.forEach(r => r.style.display = 'none');
+        const start = (currentPage - 1) * itemsPerPage;
+        const end = start + itemsPerPage;
+        filteredRows.slice(start, end).forEach(r => r.style.display = '');
+        visiblesSpan.textContent = filteredRows.length;
+        noResultsMessage.style.display = filteredRows.length === 0 ? 'block' : 'none';
+        table.style.display = filteredRows.length === 0 ? 'none' : '';
+        renderPagination(filteredRows);
+    }
+
+    searchInput.addEventListener('input', () => {
+        currentPage = 1;
+        render(filterRows());
+    });
+
+    itemsPerPageSelect.addEventListener('change', () => {
+        itemsPerPage = parseInt(itemsPerPageSelect.value);
+        currentPage = 1;
+        render(filterRows());
+    });
+
+    // Inicializar
+    totalSpan.textContent = rows.length;
+    render(filterRows());
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const rows = Array.from(document.querySelectorAll('.usuario-row'));
+    const table = document.getElementById('tableUsuarios');
+    const tbody = document.getElementById('tableUsuariosBody');
+    const totalSpan = document.getElementById('totalUsuarios');
+    const visiblesSpan = document.getElementById('usuariosVisibles');
+    const searchInput = document.getElementById('searchUsuarios');
+    const paginationInfo = document.getElementById('paginationInfoUsuarios');
+    const paginationList = document.getElementById('paginationListUsuarios');
+    const paginationControls = document.getElementById('paginationControlsUsuarios');
+    const itemsPerPageSelect = document.getElementById('itemsPerPageUsuarios');
+    const noResultsMessage = document.getElementById('noResultsUsuarios');
+
+    let currentPage = 1;
+    let itemsPerPage = parseInt(itemsPerPageSelect.value);
+
+    function filterRows() {
+        const searchTerm = searchInput.value.trim().toLowerCase();
+        return rows.filter(row => {
+            const username = row.dataset.username || '';
+            const fecha = row.dataset.fecha || '';
+            return (
+                username.includes(searchTerm) || fecha.includes(searchTerm)
+            );
+        });
+    }
+
+    function renderPagination(filteredRows) {
+        const totalItems = filteredRows.length;
+        const totalPages = Math.ceil(totalItems / itemsPerPage);
+        currentPage = Math.min(currentPage, totalPages || 1);
+        paginationControls.style.display = totalItems > itemsPerPage ? 'flex' : 'none';
+        const start = (currentPage - 1) * itemsPerPage + 1;
+        const end = Math.min(start + itemsPerPage - 1, totalItems);
+        paginationInfo.textContent = `Mostrando ${start}-${end} de ${totalItems} registros`;
+
+        paginationList.innerHTML = '';
+        const addBtn = (label, page, disabled = false, active = false) => {
+            const li = document.createElement('li');
+            li.className = `page-item ${disabled ? 'disabled' : ''} ${active ? 'active' : ''}`;
+            const a = document.createElement('a');
+            a.className = 'page-link';
+            a.href = '#';
+            a.textContent = label;
+            if (!disabled) {
+                a.onclick = (e) => {
+                    e.preventDefault();
+                    currentPage = page;
+                    render(filteredRows);
+                };
+            }
+            li.appendChild(a);
+            paginationList.appendChild(li);
+        };
+
+        addBtn('«', currentPage - 1, currentPage === 1);
+        for (let i = 1; i <= totalPages; i++) {
+            addBtn(i, i, false, i === currentPage);
+        }
+        addBtn('»', currentPage + 1, currentPage === totalPages);
+    }
+
+    function render(filteredRows) {
+        rows.forEach(r => r.style.display = 'none');
+        const start = (currentPage - 1) * itemsPerPage;
+        const end = start + itemsPerPage;
+        filteredRows.slice(start, end).forEach(r => r.style.display = '');
+        visiblesSpan.textContent = filteredRows.length;
+        noResultsMessage.style.display = filteredRows.length === 0 ? 'block' : 'none';
+        table.style.display = filteredRows.length === 0 ? 'none' : '';
+        renderPagination(filteredRows);
+    }
+
+    searchInput.addEventListener('input', () => {
+        currentPage = 1;
+        render(filterRows());
+    });
+
+    itemsPerPageSelect.addEventListener('change', () => {
+        itemsPerPage = parseInt(itemsPerPageSelect.value);
+        currentPage = 1;
+        render(filterRows());
+    });
+
+    totalSpan.textContent = rows.length;
+    render(filterRows());
+});
+</script>
+
+
+{% endblock %}
